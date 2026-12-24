@@ -730,7 +730,9 @@ async function placeOrder(code,table){
       total, note:'', status:'new', createdAt:serverTimestamp(),
       guestAt:new Date().toISOString()
     });
-    // push alert (best effort, works with the ntfy app even when the dashboard is closed)
+    // alert doc the owner app watches when the screen is off (no auth needed, table+total only)
+    try{ await addDoc(collection(db,'hotels',code,'alerts'),{table:String(t),total,ts:Date.now()}); }catch(e){}
+    // push alert (best effort)
     try{ fetch('https://ntfy.sh/tableos-'+code,{method:'POST',body:'New order · Table '+t+' · '+money(total),mode:'cors',keepalive:true}).catch(()=>{}); }catch(e){}
     cart={};
     $('#cartbar').classList.remove('show');
