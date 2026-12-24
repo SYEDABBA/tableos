@@ -110,6 +110,8 @@ label{display:block;font-size:12.5px;color:var(--dim);margin:0 0 6px 4px;letter-
 .thumb{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:#12141a;color:var(--dim);
   display:grid;place-items:center;font-size:17px;overflow:hidden;padding:0;flex:none;cursor:pointer}
 .thumb img{width:100%;height:100%;object-fit:cover}
+.rmphoto{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:var(--bad);
+  color:#fff;border:none;font-size:13px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
 .brandrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .swatch{width:38px;height:38px;border-radius:50%;border:2px solid transparent;cursor:pointer}
 .swatch.sel{border-color:#fff}
@@ -534,7 +536,10 @@ function ownerMenu(code,pane){
     box.innerHTML=Object.entries(groups).map(([c,list])=>
       `<div class="cat">${esc(c)}</div>`+list.map(i=>`
         <div class="item">
-          <button class="thumb" data-photo="${i.id}" data-c="${code}">${i.img?`<img src="${i.img}" alt="">`:'📷'}</button>
+          <div style="position:relative;flex:none">
+            <button class="thumb" data-photo="${i.id}" data-c="${code}">${i.img?`<img src="${i.img}" alt="">`:'📷'}</button>
+            ${i.img?`<button class="rmphoto" data-rmphoto="${i.id}" data-c="${code}" title="Remove photo">×</button>`:''}
+          </div>
           <div style="flex:1"><div class="nm">${esc(i.name)}</div><div class="tiny">${money(i.price)}</div></div>
           <button class="sw ${i.available?'on':''}" data-tog="${i.id}" data-c="${code}" data-v="${i.available?1:0}"></button>
           <button class="btn sm ghost" data-del="${i.id}" data-c="${code}" style="padding:8px 10px">✕</button>
@@ -547,6 +552,12 @@ document.addEventListener('click',async e=>{
   if(t){ try{ await updateDoc(doc(db,'hotels',t.dataset.c,'menu',t.dataset.tog),{available:t.dataset.v!=='1'}); }catch(err){toast('Failed')} return; }
   const d=e.target.closest('[data-del]');
   if(d){ if(!confirm('Delete this item?')) return; try{ await deleteDoc(doc(db,'hotels',d.dataset.c,'menu',d.dataset.del)); }catch(err){toast('Failed')} return; }
+  const rp=e.target.closest('[data-rmphoto]');
+  if(rp){
+    try{ await updateDoc(doc(db,'hotels',rp.dataset.c,'menu',rp.dataset.rmphoto),{img:''}); toast('Photo removed'); }
+    catch(err){ toast('Could not remove'); }
+    return;
+  }
   const p=e.target.closest('[data-photo]');
   if(p){
     const inp=$('#photoInput'); if(!inp) return;
