@@ -467,7 +467,10 @@ document.addEventListener('click',async e=>{
   const cx=e.target.closest('[data-cancel]');
   if(cx){
     if(!confirm('Cancel this order?')) return;
-    try{ await updateDoc(doc(db,'hotels',cx.dataset.c,'orders',cx.dataset.cancel),{status:'cancelled',updatedAt:serverTimestamp()}); }
+    try{
+      await updateDoc(doc(db,'hotels',cx.dataset.c,'orders',cx.dataset.cancel),{status:'cancelled',updatedAt:serverTimestamp()});
+      try{ await updateDoc(doc(db,'hotels',cx.dataset.c,'alerts',cx.dataset.cancel),{status:'cancelled'}); }catch(e){}
+    }
     catch(err){ toast('Could not cancel'); }
     return;
   }
