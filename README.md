@@ -27,8 +27,23 @@ The site is the repo root of `SYEDABBA/tableos` (branch `main`, GitHub Pages).
 `git push` to main, Pages rebuilds in ~20s. A token for that repo is kept at
 `/workspace/hotelmenu/.gh-token` in the sandbox (do not commit it).
 
+## Android app
+`TableOS.apk` in this repo (download: https://syedabba.github.io/tableos/TableOS.apk).
+Package `app.tableos`, a WebView wrapper that loads the site full screen and runs a
+foreground service that polls `hotels/{code}/alerts` every 15s and posts a phone
+notification ("New order · Table 7 · 25") with sound and vibration, screen off or app closed.
+After the owner or staff logs in, the page calls `TableOS.setHotelCode(code)` through the
+JS bridge and the watcher starts.
+
+Built by hand with aapt2/d8/apksigner against build-tools 34 and platform-35 android.jar:
+- toolchain lives in /workspace/android (build-tools, platform, Corretto JDK 17)
+- sources in /workspace/apk (AndroidManifest.xml, res/, src/app/tableos/*.java)
+- signing key: /workspace/hotelmenu/keys/tableos-release.jks, alias `tableos`
+- the keystore password is in the vault as "TableOS Android signing keystore"
+- bump versionCode in AndroidManifest.xml for every build that must install over the last one
+
 ## Known gaps
-- Phone notification: in-page sound/vibration/notification on new order (permission is asked on the first order). No push when the app is closed. An optional ntfy topic `tableos-<code>` receives each order; installing the ntfy app and subscribing to that topic is the current closed-app workaround.
-- No APK. The site is installable (manifest + service worker); PWABuilder built a package but the artifact cannot be pulled out of the remote browser.
+- The APK has not been run on a physical phone yet. Everything below it is verified:
+  the alert doc is written on every order and the exact REST call the app makes returns it.
 - No item photos.
 - API key in index.html is a public Firebase web key; restrict it to `syedabba.github.io` in Google Cloud.
