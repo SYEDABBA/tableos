@@ -42,6 +42,17 @@ Built by hand with aapt2/d8/apksigner against build-tools 34 and platform-35 and
 - the keystore password is in the vault as "TableOS Android signing keystore"
 - bump versionCode in AndroidManifest.xml for every build that must install over the last one
 
+## Features
+Guest: hotel logo + accent colour + name, offer banner, categories, item photos, cart, order,
+live status (NEW / PREPARING / SERVED / CANCELLED) on the same screen.
+Owner: live orders with a sales summary (today, 7 and 30 days, top items, excludes cancelled),
+menu with add / on-off / delete / photo, daily offer, team (staff name + PIN), brand
+(name, logo, accent), QR table sheet + poster, one-step hotel creation.
+Staff: live orders, status buttons, no cancel (enforced in the security rules).
+
+Photos are resized in the browser to 420px JPEG (~40-60 KB) and stored in the item doc;
+Firebase Storage needs the paid plan, this does not.
+
 ## Known gaps
 - The APK has not been run on a physical phone yet. Everything below it is verified:
   the alert doc is written on every order and the exact REST call the app makes returns it.
