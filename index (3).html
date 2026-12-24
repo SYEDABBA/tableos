@@ -1,0 +1,743 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e0f12">
+<title>TableOS — Hotel Menu & Orders</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#0b0c0f; --card:#15171c; --card2:#1b1e25; --line:#262a33;
+  --gold:#e0b466; --gold2:#f3d29a; --text:#f2f3f5; --dim:#9aa0ad; --ok:#37c17d; --warn:#f0a33c; --bad:#e2564a;
+  --r:18px; --shadow:0 12px 40px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px;line-height:1.45;overscroll-behavior-y:none}
+body{min-height:100dvh;background:
+  radial-gradient(1200px 600px at 50% -20%, #1d2029 0%, transparent 60%), var(--bg)}
+a{color:var(--gold);text-decoration:none}
+h1,h2,h3{margin:0;font-weight:700;letter-spacing:-.02em}
+h1{font-size:26px}h2{font-size:19px}h3{font-size:16px}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 120px}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;
+  padding:12px 16px;background:rgba(11,12,15,.86);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.02em}
+.logo{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
+  background:linear-gradient(145deg,var(--gold2),var(--gold));color:#191308;font-weight:900;font-size:17px}
+.brand small{display:block;font-size:11px;color:var(--dim);font-weight:500;letter-spacing:.06em;text-transform:uppercase}
+.spacer{flex:1}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);
+  border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.card+.card{margin-top:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  padding:15px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card2);
+  color:var(--text);font-size:16px;font-weight:600;cursor:pointer;transition:transform .08s ease,filter .15s}
+.btn:active{transform:scale(.985)}
+.btn.primary{background:linear-gradient(145deg,var(--gold2),var(--gold));color:#1a1206;border:none;
+  box-shadow:0 8px 24px rgba(224,180,102,.24)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:10px 12px;font-size:14px;border-radius:11px;width:auto}
+.btn:disabled{opacity:.5}
+input,select,textarea{width:100%;padding:14px;border-radius:13px;border:1px solid var(--line);
+  background:#0f1116;color:var(--text);font-size:16px;font-family:inherit;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--gold)}
+label{display:block;font-size:12.5px;color:var(--dim);margin:0 0 6px 4px;letter-spacing:.03em;text-transform:uppercase}
+.field+.field{margin-top:12px}
+.row{display:flex;gap:10px;align-items:center}
+.hero{padding:34px 4px 22px;text-align:center}
+.hero h1{font-size:30px;background:linear-gradient(180deg,#fff,#c9b48a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--dim);margin:10px 0 0;font-size:15px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+  font-size:12px;font-weight:600;border:1px solid var(--line);color:var(--dim)}
+.pill.on{color:var(--ok);border-color:rgba(55,193,125,.35);background:rgba(55,193,125,.09)}
+.pill.off{color:var(--dim)}
+.muted{color:var(--dim);font-size:14px}
+.tiny{font-size:12px;color:var(--dim)}
+.bottom{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:2px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));
+  background:rgba(13,14,18,.94);backdrop-filter:blur(18px);border-top:1px solid var(--line)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:13px;
+  color:var(--dim);font-size:11px;font-weight:600;cursor:pointer;border:none;background:none}
+.tab.active{color:var(--gold);background:rgba(224,180,102,.09)}
+.tab .ic{font-size:19px;line-height:1}
+.item{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:none}
+.item .nm{font-weight:600;font-size:15.5px}
+.item .pr{color:var(--gold);font-weight:700}
+.sw{position:relative;width:50px;height:29px;border-radius:999px;background:#2a2f3a;border:none;flex:none;cursor:pointer;transition:background .18s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#8b919d;transition:.18s}
+.sw.on{background:rgba(55,193,125,.28)}
+.sw.on::after{left:24px;background:var(--ok)}
+.order{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:11px;background:var(--card)}
+.order.new{border-color:rgba(224,180,102,.5);box-shadow:0 0 0 1px rgba(224,180,102,.14),0 8px 30px rgba(224,180,102,.07)}
+.order .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.tbl{font-weight:800;font-size:17px}
+.badge{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em}
+.badge.new{background:rgba(224,180,102,.16);color:var(--gold2)}
+.badge.preparing{background:rgba(240,163,60,.15);color:var(--warn)}
+.badge.served{background:rgba(55,193,125,.14);color:var(--ok)}
+.badge.cancelled{background:rgba(226,86,74,.14);color:var(--bad)}
+.oline{display:flex;justify-content:space-between;font-size:14.5px;padding:3px 0;color:#d6d9df}
+.total{display:flex;justify-content:space-between;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-weight:800}
+.cat{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:22px 0 6px;font-weight:700}
+.qty{display:flex;align-items:center;gap:10px}
+.qbtn{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:#12141a;color:var(--text);font-size:19px;line-height:1;cursor:pointer}
+.qbtn.add{background:linear-gradient(145deg,var(--gold2),var(--gold));color:#1a1206;border:none;font-weight:700}
+.cartbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:45;
+  display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;
+  background:linear-gradient(145deg,#23262f,#171a20);border:1px solid rgba(224,180,102,.35);
+  box-shadow:0 14px 40px rgba(0,0,0,.6);transform:translateY(140%);transition:transform .22s ease}
+.cartbar.show{transform:translateY(0)}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.qrcard{border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;background:#fff;color:#111}
+.qrcard img{width:100%;height:auto;display:block;border-radius:6px}
+.qrcard .tn{font-weight:800;font-size:15px;margin-top:6px;color:#111}
+.qrcard .tt{font-size:10px;color:#555;letter-spacing:.08em;text-transform:uppercase}
+.toast{position:fixed;left:50%;transform:translate(-50%,-20px);top:14px;z-index:99;padding:12px 18px;border-radius:14px;
+  background:#20242c;border:1px solid var(--line);box-shadow:var(--shadow);font-size:14px;opacity:0;pointer-events:none;transition:.2s;max-width:90vw}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.hide{display:none!important}
+.skel{height:64px;border-radius:14px;background:linear-gradient(90deg,#161920,#1d212a,#161920);background-size:200% 100%;animation:sh 1.2s infinite}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.banner{padding:12px 14px;border-radius:14px;background:linear-gradient(145deg,rgba(224,180,102,.16),rgba(224,180,102,.05));
+  border:1px solid rgba(224,180,102,.3);font-size:14px;margin-bottom:12px}
+.split{display:flex;gap:8px}
+.split>*{flex:1}
+@media print{
+  body{background:#fff;color:#000}
+  .topbar,.bottom,.cartbar,.no-print{display:none!important}
+  .wrap{padding:0;max-width:none}
+  .grid{grid-template-columns:repeat(3,1fr);gap:6mm}
+  .qrcard{border:1px dashed #999;page-break-inside:avoid}
+  .card{box-shadow:none;border:none;background:#fff}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast"></div>
+
+<script type="module">
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, onSnapshot,
+  query, orderBy, limit, serverTimestamp, getDocs, where }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDV83iBvPO8aBTLmZ4CRhmgiVgxCYUIdJU",
+  authDomain: "hotel-menu-syed.firebaseapp.com",
+  projectId: "hotel-menu-syed",
+  storageBucket: "hotel-menu-syed.firebasestorage.app",
+  messagingSenderId: "817076744596",
+  appId: "1:817076744596:web:6eb5871f673fd178889f81"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+/* ---------------- helpers ---------------- */
+const $ = (s,r=document)=>r.querySelector(s);
+const el = (h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstElementChild;};
+const appEl = $('#app');
+const esc = (s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = (n)=>'₹'+Number(n||0).toLocaleString('en-IN');
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2600);}
+function code6(){const A='abcdefghjkmnpqrstuvwxyz23456789';let s='';crypto.getRandomValues(new Uint32Array(6)).forEach(n=>s+=A[n%A.length]);return s;}
+function slug(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,14)||'x';}
+function ownerEmail(code){return `o.${code}@hotelmenu.app`;}
+function staffEmail(code,name){return `s.${code}.${slug(name)}@hotelmenu.app`;}
+const LS='tableos.session';
+const session = {
+  get(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}},
+  set(v){localStorage.setItem(LS,JSON.stringify(v))},
+  clear(){localStorage.removeItem(LS)}
+};
+function baseUrl(){return location.origin+location.pathname;}
+function custUrl(code,table){return `${baseUrl()}#/m?h=${code}&t=${table}`;}
+function qrSrc(data,size=240){return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=8&data=${encodeURIComponent(data)}`;}
+
+/* sound + notification */
+let ac=null;
+function beep(){
+  try{
+    ac = ac || new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended') ac.resume();
+    const t0=ac.currentTime;
+    [880,1320].forEach((f,i)=>{
+      const o=ac.createOscillator(), g=ac.createGain();
+      o.type='sine'; o.frequency.value=f;
+      g.gain.setValueAtTime(0,t0+i*0.18);
+      g.gain.linearRampToValueAtTime(.22,t0+i*0.18+0.02);
+      g.gain.exponentialRampToValueAtTime(.001,t0+i*0.18+0.3);
+      o.connect(g).connect(ac.destination); o.start(t0+i*0.18); o.stop(t0+i*0.18+0.34);
+    });
+    if(navigator.vibrate) navigator.vibrate([90,60,90]);
+  }catch(e){}
+}
+async function notify(title,body){
+  beep();
+  try{
+    if(!('Notification' in window)) return;
+    if(Notification.permission==='default') await Notification.requestPermission();
+    if(Notification.permission!=='granted') return;
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if(reg) reg.showNotification(title,{body,icon:'icon-192.png',badge:'icon-192.png',vibrate:[90,60,90],tag:'order'});
+    else new Notification(title,{body,icon:'icon-192.png'});
+  }catch(e){}
+}
+
+/* ---------------- shell ---------------- */
+function topbar(title,sub,right=''){
+  return `<div class="topbar">
+    <div class="brand"><div class="logo">T</div><div>TableOS<small>${esc(sub||'')}</small></div></div>
+    <div class="spacer"></div>${right}
+  </div>`;
+}
+function navTabs(active,code){
+  const tabs=[['orders','🧾','Orders'],['menu','🍽','Menu'],['offer','🏷','Offer'],['team','👥','Team'],['qr','▦','QR']];
+  return `<div class="bottom">${tabs.map(([k,i,l])=>
+    `<button class="tab ${active===k?'active':''}" data-nav="${k}" data-code="${code}">
+      <span class="ic">${i}</span>${l}</button>`).join('')}</div>`;
+}
+
+/* ---------------- router ---------------- */
+function route(){
+  const h = location.hash || '#/';
+  const [path,qs] = h.slice(1).split('?');
+  const q = new URLSearchParams(qs||'');
+  const seg = path.split('/').filter(Boolean);
+  window.scrollTo(0,0);
+  if(seg[0]==='m') return viewCustomer(q.get('h'), q.get('t'));
+  if(seg[0]==='o' && seg[1]==='home') return viewOwnerHome(q.get('h'), seg[2]||'orders');
+  if(seg[0]==='o') return viewOwnerAuth();
+  if(seg[0]==='w' && seg[1]==='home') return viewWorkerHome(q.get('h'));
+  if(seg[0]==='w') return viewWorkerAuth();
+  return viewLanding();
+}
+window.addEventListener('hashchange',route);
+
+/* ---------------- landing ---------------- */
+function viewLanding(){
+  const s = session.get();
+  appEl.innerHTML = `
+  ${topbar('','menu · orders · tables')}
+  <div class="wrap">
+    <div class="hero">
+      <h1>Your table.<br>Your order.</h1>
+      <p>Scan the code on the table, order in seconds.<br>No app for guests. No arguments at the counter.</p>
+    </div>
+    <div class="card">
+      <div class="row" style="gap:12px">
+        <button class="btn primary" data-go="#/o">Owner</button>
+        <button class="btn" data-go="#/w">Staff</button>
+      </div>
+      ${s?`<p class="tiny" style="margin:12px 0 0">Signed in as ${esc(s.name||s.role)}${s.code?` · hotel ${esc(s.code)}`:''}
+        <a href="#" id="logout" style="margin-left:8px">Sign out</a></p>`:''}
+    </div>
+    <div class="card">
+      <h3>Guest demo</h3>
+      <p class="muted" style="margin:6px 0 12px">Opens the guest menu for a hotel code, exactly as a scanned QR would.</p>
+      <div class="field"><label>Hotel code</label><input id="demoCode" placeholder="e.g. k3f9qa"></div>
+      <div class="field"><label>Table</label><input id="demoTable" placeholder="5" inputmode="numeric"></div>
+      <button class="btn primary" id="demoGo" style="margin-top:14px">Open guest menu</button>
+    </div>
+    <p class="tiny" style="text-align:center;margin-top:22px">TableOS · works on any phone · no guest install</p>
+  </div>`;
+  $('#demoGo').onclick=()=>{
+    const c=$('#demoCode').value.trim().toLowerCase(), t=$('#demoTable').value.trim()||'1';
+    if(!c) return toast('Enter a hotel code');
+    location.hash=`#/m?h=${c}&t=${t}`;
+  };
+  const lo=$('#logout'); if(lo) lo.onclick=(e)=>{e.preventDefault();signOut(auth).catch(()=>{});session.clear();route();};
+}
+
+/* ---------------- owner auth ---------------- */
+function viewOwnerAuth(){
+  appEl.innerHTML=`
+  ${topbar('','owner')}
+  <div class="wrap">
+    <div class="hero"><h1>Owner</h1><p>Manage the menu, watch orders land, switch items off in one tap.</p></div>
+    <div class="card">
+      <div class="split" style="margin-bottom:14px">
+        <button class="btn sm" id="tabIn" style="width:100%">Sign in</button>
+        <button class="btn sm ghost" id="tabUp" style="width:100%">New hotel</button>
+      </div>
+      <div id="paneIn">
+        <div class="field"><label>Hotel code</label><input id="inCode" placeholder="k3f9qa" autocapitalize="off"></div>
+        <div class="field"><label>Owner PIN</label><input id="inPin" type="password" inputmode="numeric" placeholder="6+ digits"></div>
+        <button class="btn primary" id="doIn" style="margin-top:16px">Sign in</button>
+      </div>
+      <div id="paneUp" class="hide">
+        <div class="field"><label>Hotel name</label><input id="upName" placeholder="Hotel Sai Sagar"></div>
+        <div class="field"><label>Owner name</label><input id="upOwner" placeholder="Your name"></div>
+        <div class="field"><label>Owner PIN (6+ digits)</label><input id="upPin" type="password" inputmode="numeric" placeholder="123456"></div>
+        <div class="field"><label>Tables</label><input id="upTables" inputmode="numeric" value="10"></div>
+        <button class="btn primary" id="doUp" style="margin-top:16px">Create hotel</button>
+        <p class="tiny" style="margin-top:10px">Creates the hotel code, the owner login and the guest site.</p>
+      </div>
+    </div>
+  </div>`;
+  $('#tabIn').onclick=()=>{$('#paneIn').classList.remove('hide');$('#paneUp').classList.add('hide');};
+  $('#tabUp').onclick=()=>{$('#paneUp').classList.remove('hide');$('#paneIn').classList.add('hide');};
+  $('#doIn').onclick=async()=>{
+    const code=$('#inCode').value.trim().toLowerCase(), pin=$('#inPin').value.trim();
+    if(!code||pin.length<6) return toast('Code and 6+ digit PIN');
+    const b=$('#doIn'); b.disabled=true; b.textContent='Signing in…';
+    try{
+      const cred=await signInWithEmailAndPassword(auth, ownerEmail(code), pin);
+      const snap=await getDoc(doc(db,'hotels',code));
+      if(!snap.exists()) throw new Error('Hotel not found');
+      session.set({role:'owner',code,name:snap.data().ownerName||'Owner'});
+      location.hash=`#/o/home?h=${code}`;
+    }catch(e){ toast(friendly(e)); }
+    finally{ b.disabled=false; b.textContent='Sign in'; }
+  };
+  $('#doUp').onclick=async()=>{
+    const name=$('#upName').value.trim(), owner=$('#upOwner').value.trim(), pin=$('#upPin').value.trim();
+    const tables=parseInt($('#upTables').value||'10',10);
+    if(!name||pin.length<6) return toast('Hotel name and 6+ digit PIN');
+    const b=$('#doUp'); b.disabled=true; b.textContent='Creating…';
+    try{
+      const code=code6();
+      const cred=await createUserWithEmailAndPassword(auth, ownerEmail(code), pin);
+      await setDoc(doc(db,'hotels',code),{
+        name, ownerName:owner||'Owner', ownerUid:cred.user.uid, ownerEmail:ownerEmail(code),
+        tables: Math.max(1,Math.min(200,tables||10)), currency:'₹',
+        offer:{text:'',active:false}, createdAt:serverTimestamp()
+      });
+      session.set({role:'owner',code,name:owner||'Owner'});
+      location.hash=`#/o/home?h=${code}`;
+      toast('Hotel created · code '+code.toUpperCase());
+    }catch(e){ toast(friendly(e)); }
+    finally{ b.disabled=false; b.textContent='Create hotel'; }
+  };
+}
+function friendly(e){
+  const m=(e&&e.code)||'';
+  if(m.includes('email-already-in-use')) return 'That code is taken, try again';
+  if(m.includes('wrong-password')||m.includes('invalid-credential')) return 'Wrong PIN';
+  if(m.includes('user-not-found')) return 'No such hotel login';
+  if(m.includes('weak-password')) return 'PIN must be 6+ characters';
+  if(m.includes('network')) return 'No connection';
+  return (e&&e.message)||'Something went wrong';
+}
+
+/* ---------------- owner home ---------------- */
+let unsubOrders=null, unsubHotel=null;
+async function viewOwnerHome(code, tab){
+  if(!code){ location.hash='#/o'; return; }
+  const s=session.get();
+  if(!s || s.role!=='owner' || s.code!==code){
+    const u = auth.currentUser;
+    if(!u){ location.hash='#/o'; return; }
+  }
+  appEl.innerHTML=`
+    ${topbar('', 'owner · '+code, `<button class="btn sm ghost" id="out">Exit</button>`)}
+    <div class="wrap" id="pane"><div class="skel"></div></div>
+    ${navTabs(tab,code)}`;
+  $('#out').onclick=()=>{ signOut(auth).catch(()=>{}); session.clear(); location.hash='#/'; };
+  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{ location.hash=`#/o/home?h=${code}/${b.dataset.nav}`; });
+  renderOwnerTab(code,tab);
+}
+async function renderOwnerTab(code,tab){
+  const pane=$('#pane');
+  if(tab==='orders') return ownerOrders(code,pane);
+  if(tab==='menu') return ownerMenu(code,pane);
+  if(tab==='offer') return ownerOffer(code,pane);
+  if(tab==='team') return ownerTeam(code,pane);
+  if(tab==='qr') return ownerQR(code,pane);
+}
+async function getHotel(code){ const d=await getDoc(doc(db,'hotels',code)); return d.exists()?{id:d.id,...d.data()}:null; }
+
+/* ---- orders ---- */
+let seenOrders=new Set(), firstLoad=true;
+function ownerOrders(code,pane){
+  pane.innerHTML=`<h2 style="margin-bottom:4px">Live orders</h2>
+    <p class="muted" style="margin:0 0 14px">New orders appear here the second a guest taps order.</p>
+    <div id="orders"></div>`;
+  const box=$('#orders'); firstLoad=true; seenOrders=new Set();
+  const q=query(collection(db,'hotels',code,'orders'),orderBy('createdAt','desc'),limit(60));
+  if(unsubOrders) unsubOrders();
+  unsubOrders=onSnapshot(q,snap=>{
+    const list=[];
+    snap.forEach(d=>list.push({id:d.id,...d.data()}));
+    if(!list.length){ box.innerHTML=`<div class="card"><p class="muted" style="margin:0">No orders yet. Place one from a guest phone to see it land.</p></div>`; return; }
+    box.innerHTML=list.map(o=>orderCard(code,o)).join('');
+    const fresh=list.filter(o=>!seenOrders.has(o.id));
+    if(!firstLoad && fresh.length){
+      const o=fresh[0];
+      notify('New order · Table '+o.table, `${(o.items||[]).length} items · ${money(o.total)}`);
+      toast('New order from table '+o.table);
+    }
+    fresh.forEach(o=>seenOrders.add(o.id));
+    firstLoad=false;
+  },err=>{ box.innerHTML=`<div class="card"><p class="muted">${esc(err.message)}</p></div>`; });
+}
+function orderCard(code,o){
+  const items=(o.items||[]).map(i=>`<div class="oline"><span>${esc(i.qty)}× ${esc(i.name)}</span><span>${money(i.price*i.qty)}</span></div>`).join('');
+  return `<div class="order ${o.status==='new'?'new':''}">
+    <div class="hd"><div class="tbl">Table ${esc(o.table)}</div><span class="badge ${esc(o.status||'new')}">${esc(o.status||'new')}</span></div>
+    ${items}
+    ${o.note?`<p class="tiny" style="margin:8px 0 0">Note: ${esc(o.note)}</p>`:''}
+    <div class="total"><span>Total</span><span>${money(o.total)}</span></div>
+    <div class="split" style="margin-top:12px">
+      <button class="btn sm" data-st="preparing" data-o="${o.id}" data-c="${code}">Preparing</button>
+      <button class="btn sm" data-st="served" data-o="${o.id}" data-c="${code}">Served</button>
+    </div>
+  </div>`;
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-st]');
+  if(!b) return;
+  try{ await updateDoc(doc(db,'hotels',b.dataset.c,'orders',b.dataset.o),{status:b.dataset.st, updatedAt:serverTimestamp()}); }
+  catch(err){ toast('Could not update'); }
+});
+
+/* ---- menu ---- */
+let unsubMenu=null;
+function ownerMenu(code,pane){
+  pane.innerHTML=`
+    <h2 style="margin-bottom:4px">Menu</h2>
+    <p class="muted" style="margin:0 0 14px">Switch an item off and guests stop seeing it instantly.</p>
+    <div class="card">
+      <div class="field"><label>Item name</label><input id="mName" placeholder="Masala Dosa"></div>
+      <div class="split" style="margin-top:12px">
+        <div class="field" style="margin:0"><label>Price ₹</label><input id="mPrice" inputmode="numeric" placeholder="80"></div>
+        <div class="field" style="margin:0"><label>Category</label><input id="mCat" placeholder="Breakfast"></div>
+      </div>
+      <button class="btn primary" id="mAdd" style="margin-top:14px">＋ Add item</button>
+    </div>
+    <div class="card" id="menuList"><div class="skel"></div></div>`;
+  $('#mAdd').onclick=async()=>{
+    const name=$('#mName').value.trim(), price=parseInt($('#mPrice').value||'0',10), cat=$('#mCat').value.trim()||'Menu';
+    if(!name||!price) return toast('Name and price');
+    const b=$('#mAdd'); b.disabled=true;
+    try{
+      await addDoc(collection(db,'hotels',code,'menu'),{name,price,category:cat,available:true,createdAt:serverTimestamp()});
+      $('#mName').value='';$('#mPrice').value='';$('#mCat').value='';
+      toast('Added');
+    }catch(e){ toast('Failed: '+(e.code||e.message)); }
+    finally{ b.disabled=false; }
+  };
+  const q=query(collection(db,'hotels',code,'menu'),orderBy('createdAt','desc'),limit(200));
+  if(unsubMenu) unsubMenu();
+  unsubMenu=onSnapshot(q,snap=>{
+    const items=[]; snap.forEach(d=>items.push({id:d.id,...d.data()}));
+    const box=$('#menuList');
+    if(!items.length){ box.innerHTML=`<p class="muted" style="margin:0">No items yet.</p>`; return; }
+    const groups={};
+    items.forEach(i=>{(groups[i.category||'Menu']=groups[i.category||'Menu']||[]).push(i)});
+    box.innerHTML=Object.entries(groups).map(([c,list])=>
+      `<div class="cat">${esc(c)}</div>`+list.map(i=>`
+        <div class="item">
+          <div style="flex:1"><div class="nm">${esc(i.name)}</div><div class="tiny">${money(i.price)}</div></div>
+          <button class="sw ${i.available?'on':''}" data-tog="${i.id}" data-c="${code}" data-v="${i.available?1:0}"></button>
+          <button class="btn sm ghost" data-del="${i.id}" data-c="${code}" style="padding:8px 10px">✕</button>
+        </div>`).join('')
+    ).join('');
+  });
+}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-tog]');
+  if(t){ try{ await updateDoc(doc(db,'hotels',t.dataset.c,'menu',t.dataset.tog),{available:t.dataset.v!=='1'}); }catch(err){toast('Failed')} return; }
+  const d=e.target.closest('[data-del]');
+  if(d){ if(!confirm('Delete this item?')) return; try{ await deleteDoc(doc(db,'hotels',d.dataset.c,'menu',d.dataset.del)); }catch(err){toast('Failed')} }
+});
+
+/* ---- offer ---- */
+async function ownerOffer(code,pane){
+  const h=await getHotel(code); const o=(h&&h.offer)||{text:'',active:false};
+  pane.innerHTML=`
+    <h2 style="margin-bottom:4px">Today's offer</h2>
+    <p class="muted" style="margin:0 0 14px">Shown at the top of the guest menu while it is on.</p>
+    <div class="card">
+      <div class="field"><label>Offer text</label><input id="ofText" value="${esc(o.text||'')}" placeholder="Filter coffee ₹20 till 11 am"></div>
+      <div class="row" style="margin-top:14px;justify-content:space-between">
+        <span class="muted">Show on guest menu</span>
+        <button class="sw ${o.active?'on':''}" id="ofSw"></button>
+      </div>
+      <button class="btn primary" id="ofSave" style="margin-top:16px">Save offer</button>
+    </div>`;
+  let active=!!o.active;
+  $('#ofSw').onclick=()=>{active=!active;$('#ofSw').classList.toggle('on',active);};
+  $('#ofSave').onclick=async()=>{
+    try{ await updateDoc(doc(db,'hotels',code),{offer:{text:$('#ofText').value.trim(),active}}); toast('Offer saved'); }
+    catch(e){ toast('Failed'); }
+  };
+}
+
+/* ---- team ---- */
+let unsubStaff=null;
+async function ownerTeam(code,pane){
+  pane.innerHTML=`
+    <h2 style="margin-bottom:4px">Team</h2>
+    <p class="muted" style="margin:0 0 14px">Add a staff member. They log in with the hotel code, their name and this PIN.</p>
+    <div class="card">
+      <div class="field"><label>Staff name</label><input id="stName" placeholder="Ravi"></div>
+      <div class="field"><label>PIN (6+ digits)</label><input id="stPin" inputmode="numeric" placeholder="123456"></div>
+      <button class="btn primary" id="stAdd" style="margin-top:14px">Add staff</button>
+    </div>
+    <div class="card" id="staffList"><div class="skel"></div></div>`;
+  $('#stAdd').onclick=async()=>{
+    const name=$('#stName').value.trim(), pin=$('#stPin').value.trim();
+    if(!name||pin.length<6) return toast('Name and 6+ digit PIN');
+    const b=$('#stAdd'); b.disabled=true;
+    try{
+      const second=initializeApp(firebaseConfig,'worker-'+Date.now());
+      const sAuth=getAuth(second);
+      const cred=await createUserWithEmailAndPassword(sAuth,staffEmail(code,name),pin);
+      const uid=cred.user.uid;
+      await deleteApp(second);
+      await setDoc(doc(db,'hotels',code,'staff',uid),{name,createdAt:serverTimestamp()});
+      $('#stName').value='';$('#stPin').value='';
+      toast(name+' can log in now');
+    }catch(e){ toast(friendly(e)); }
+    finally{ b.disabled=false; }
+  };
+  if(unsubStaff) unsubStaff();
+  unsubStaff=onSnapshot(collection(db,'hotels',code,'staff'),snap=>{
+    const list=[]; snap.forEach(d=>list.push({id:d.id,...d.data()}));
+    $('#staffList').innerHTML = list.length
+      ? list.map(s=>`<div class="item"><div style="flex:1"><div class="nm">${esc(s.name)}</div><div class="tiny">staff login active</div></div></div>`).join('')
+      : `<p class="muted" style="margin:0">No staff yet.</p>`;
+  });
+}
+
+/* ---- QR sheets ---- */
+async function ownerQR(code,pane){
+  const h=await getHotel(code);
+  const n=(h&&h.tables)||10;
+  pane.innerHTML=`
+    <div class="no-print">
+      <h2 style="margin-bottom:4px">Table codes</h2>
+      <p class="muted" style="margin:0 0 14px">Print and stick one on each table. Guests scan, order, done.</p>
+      <div class="card">
+        <div class="field"><label>Number of tables</label><input id="tblN" inputmode="numeric" value="${n}"></div>
+        <button class="btn primary" id="tblSave" style="margin-top:12px">Save & build sheet</button>
+        <button class="btn ghost" id="tblPrint" style="margin-top:10px">🖨 Print sheet</button>
+      </div>
+      <div class="card">
+        <h3>Poster</h3>
+        <p class="muted" style="margin:6px 0 12px">A5 poster for the counter that explains the 3 steps.</p>
+        <button class="btn ghost" id="posterBtn">Show poster</button>
+      </div>
+    </div>
+    <div id="sheet" style="margin-top:16px"></div>`;
+  const draw=(count)=>{
+    $('#sheet').innerHTML=`<div class="grid">${Array.from({length:count},(_,i)=>{
+      const t=i+1;
+      return `<div class="qrcard">
+        <img src="${qrSrc(custUrl(code,t),240)}" alt="Table ${t} QR">
+        <div class="tn">Table ${t}</div>
+        <div class="tt">Scan · Order</div>
+      </div>`;}).join('')}</div>`;
+  };
+  draw(n);
+  $('#tblSave').onclick=async()=>{
+    const c=Math.max(1,Math.min(200,parseInt($('#tblN').value||'10',10)));
+    try{ await updateDoc(doc(db,'hotels',code),{tables:c}); }catch(e){}
+    draw(c); toast(c+' tables ready');
+  };
+  $('#tblPrint').onclick=()=>window.print();
+  $('#posterBtn').onclick=()=>{
+    $('#sheet').innerHTML=`<div class="card" style="text-align:center">
+      <h1 style="font-size:24px">${esc(h?h.name:'Our Hotel')}</h1>
+      <p class="muted" style="margin:6px 0 18px">Order from your table in 3 steps</p>
+      <div style="text-align:left;max-width:320px;margin:0 auto">
+        <p><b>1.</b> Scan the QR code on your table</p>
+        <p><b>2.</b> Enter your table number</p>
+        <p><b>3.</b> Pick your dishes and tap Order</p>
+      </div>
+      <div style="margin:20px auto;width:200px"><img src="${qrSrc(custUrl(code,1),300)}" style="width:100%"></div>
+      <p class="tiny">Pay at the counter · No app needed</p>
+      <button class="btn ghost no-print" onclick="window.print()" style="margin-top:14px">Print poster</button>
+    </div>`;
+  };
+}
+
+/* ---------------- worker ---------------- */
+function viewWorkerAuth(){
+  appEl.innerHTML=`
+  ${topbar('','staff')}
+  <div class="wrap">
+    <div class="hero"><h1>Staff</h1><p>Log in with your hotel code, your name and your PIN.</p></div>
+    <div class="card">
+      <div class="field"><label>Hotel code</label><input id="wCode" placeholder="k3f9qa" autocapitalize="off"></div>
+      <div class="field"><label>Your name</label><input id="wName" placeholder="Ravi"></div>
+      <div class="field"><label>PIN</label><input id="wPin" type="password" inputmode="numeric" placeholder="123456"></div>
+      <button class="btn primary" id="wIn" style="margin-top:16px">Sign in</button>
+      <p class="tiny" style="margin-top:10px">Ask the owner to add you in Team.</p>
+    </div>
+  </div>`;
+  $('#wIn').onclick=async()=>{
+    const code=$('#wCode').value.trim().toLowerCase(), name=$('#wName').value.trim(), pin=$('#wPin').value.trim();
+    if(!code||!name||pin.length<6) return toast('All three fields');
+    const b=$('#wIn'); b.disabled=true; b.textContent='Signing in…';
+    try{
+      await signInWithEmailAndPassword(auth, staffEmail(code,name), pin);
+      session.set({role:'worker',code,name});
+      location.hash=`#/w/home?h=${code}`;
+    }catch(e){ toast(friendly(e)); }
+    finally{ b.disabled=false; b.textContent='Sign in'; }
+  };
+}
+async function viewWorkerHome(code){
+  const s=session.get();
+  appEl.innerHTML=`
+    ${topbar('','staff · '+code,`<button class="btn sm ghost" id="out">Exit</button>`)}
+    <div class="wrap">
+      <h2 style="margin-bottom:4px">Orders</h2>
+      <p class="muted" style="margin:0 0 14px">Tap Preparing when you start, Served when it is on the table.</p>
+      <div id="orders"><div class="skel"></div></div>
+    </div>`;
+  $('#out').onclick=()=>{ signOut(auth).catch(()=>{}); session.clear(); location.hash='#/'; };
+  const box=$('#orders'); firstLoad=true; seenOrders=new Set();
+  const q=query(collection(db,'hotels',code,'orders'),orderBy('createdAt','desc'),limit(60));
+  if(unsubOrders) unsubOrders();
+  unsubOrders=onSnapshot(q,snap=>{
+    const list=[]; snap.forEach(d=>list.push({id:d.id,...d.data()}));
+    if(!list.length){ box.innerHTML=`<div class="card"><p class="muted" style="margin:0">No orders yet.</p></div>`; return; }
+    box.innerHTML=list.map(o=>orderCard(code,o)).join('');
+    const fresh=list.filter(o=>!seenOrders.has(o.id));
+    if(!firstLoad&&fresh.length) notify('New order · Table '+fresh[0].table,`${(fresh[0].items||[]).length} items · ${money(fresh[0].total)}`);
+    fresh.forEach(o=>seenOrders.add(o.id)); firstLoad=false;
+  });
+}
+
+/* ---------------- customer ---------------- */
+let cart={}, hotelCache=null, unsubCustMenu=null;
+async function viewCustomer(code,table){
+  if(!code){ appEl.innerHTML=`${topbar('','guest')}<div class="wrap"><div class="card"><p class="muted">No hotel code in this link.</p></div></div>`; return; }
+  appEl.innerHTML=`
+    ${topbar('','guest')}
+    <div class="wrap" style="padding-bottom:150px">
+      <div id="cHead"><div class="skel" style="height:92px"></div></div>
+      <div id="cOffer"></div>
+      <div id="cMenu" style="margin-top:8px"><div class="skel" style="height:70px;margin-bottom:10px"></div><div class="skel" style="height:70px"></div></div>
+    </div>
+    <div class="cartbar" id="cartbar">
+      <div style="flex:1"><div class="tiny">Your order</div><div id="cartTotal" style="font-weight:800;font-size:17px">₹0</div></div>
+      <button class="btn primary" id="place" style="width:auto;padding:13px 20px">Place order</button>
+    </div>`;
+  cart={};
+  const h=await getHotel(code);
+  hotelCache=h;
+  if(!h){
+    $('#cHead').innerHTML=`<div class="card"><h3>Hotel not found</h3><p class="muted" style="margin:6px 0 0">Check the code on the table sticker.</p></div>`;
+    $('#cMenu').innerHTML=''; return;
+  }
+  $('#cHead').innerHTML=`
+    <div class="card" style="background:linear-gradient(145deg,#20242d,#14161b)">
+      <div class="tiny" style="letter-spacing:.14em;text-transform:uppercase;color:var(--gold)">Welcome to</div>
+      <h1 style="font-size:24px;margin:4px 0 2px">${esc(h.name)}</h1>
+      <div class="row" style="margin-top:10px;justify-content:space-between">
+        <span class="pill on">Table ${esc(table||'—')}</span>
+        <span class="tiny">Pay at counter</span>
+      </div>
+      ${table?'':`<div class="field" style="margin-top:12px"><label>Your table number</label><input id="cTable" inputmode="numeric" placeholder="5"></div>`}
+    </div>`;
+  if(h.offer&&h.offer.active&&h.offer.text){
+    $('#cOffer').innerHTML=`<div class="banner" style="margin-top:12px">🏷 ${esc(h.offer.text)}</div>`;
+  }
+  const q=query(collection(db,'hotels',code,'menu'),orderBy('createdAt','desc'),limit(200));
+  if(unsubCustMenu) unsubCustMenu();
+  unsubCustMenu=onSnapshot(q,snap=>{
+    const items=[]; snap.forEach(d=>{const v=d.data(); if(v.available!==false) items.push({id:d.id,...v});});
+    const box=$('#cMenu');
+    if(!items.length){ box.innerHTML=`<div class="card"><p class="muted" style="margin:0">The menu is being updated. Please ask the staff.</p></div>`; return; }
+    const groups={};
+    items.forEach(i=>{(groups[i.category||'Menu']=groups[i.category||'Menu']||[]).push(i)});
+    box.innerHTML=Object.entries(groups).map(([c,list])=>
+      `<div class="cat">${esc(c)}</div>`+list.map(i=>`
+        <div class="item">
+          <div style="flex:1"><div class="nm">${esc(i.name)}</div><div class="tiny">${money(i.price)}</div></div>
+          <div class="qty">
+            ${cart[i.id]?`<button class="qbtn" data-minus="${i.id}">−</button><span style="min-width:18px;text-align:center;font-weight:700">${cart[i.id]}</span>`:''}
+            <button class="qbtn add" data-plus="${i.id}">+</button>
+          </div>
+        </div>`).join('')
+    ).join('');
+    box.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>{
+      const id=b.dataset.plus; cart[id]=(cart[id]||0)+1; paintCart(code); snapRefresh();
+    });
+    box.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>{
+      const id=b.dataset.minus; cart[id]=(cart[id]||0)-1; if(cart[id]<=0) delete cart[id]; paintCart(code); snapRefresh();
+    });
+  });
+  function snapRefresh(){ /* re-render list to show/hide steppers */ const box=$('#cMenu'); if(box) box.dispatchEvent(new Event('refresh')); }
+  $('#place').onclick=()=>placeOrder(code,table);
+}
+let menuSnapshotItems=[];
+function paintCart(code){
+  // rebuild the qty steppers without a full re-render
+  const box=$('#cMenu'); if(!box) return;
+  box.querySelectorAll('.item').forEach(row=>{
+    const plus=row.querySelector('[data-plus]'); if(!plus) return;
+    const id=plus.dataset.plus; const qty=cart[id]||0;
+    const wrap=row.querySelector('.qty');
+    wrap.innerHTML = (qty?`<button class="qbtn" data-minus="${id}">−</button><span style="min-width:18px;text-align:center;font-weight:700">${qty}</span>`:'')
+      + `<button class="qbtn add" data-plus="${id}">+</button>`;
+    wrap.querySelector('[data-plus]').onclick=()=>{cart[id]=(cart[id]||0)+1;paintCart(code)};
+    const mi=wrap.querySelector('[data-minus]');
+    if(mi) mi.onclick=()=>{cart[id]=(cart[id]||0)-1; if(cart[id]<=0) delete cart[id]; paintCart(code)};
+  });
+  const total=cartTotal();
+  const bar=$('#cartbar');
+  if(bar){ bar.classList.toggle('show',total.count>0); $('#cartTotal').textContent=money(total.amount); }
+}
+function cartTotal(){
+  let amount=0,count=0;
+  const items=menuItemsForCart();
+  items.forEach(i=>{amount+=i.price*i.qty;count+=i.qty});
+  return {amount,count};
+}
+function menuItemsForCart(){
+  const out=[];
+  document.querySelectorAll('#cMenu .item').forEach(row=>{
+    const plus=row.querySelector('[data-plus]'); if(!plus) return;
+    const id=plus.dataset.plus, qty=cart[id]||0; if(!qty) return;
+    const nm=row.querySelector('.nm').textContent;
+    const pr=parseInt(row.querySelector('.tiny').textContent.replace(/[^0-9]/g,''),10)||0;
+    out.push({id,name:nm,price:pr,qty});
+  });
+  return out;
+}
+async function placeOrder(code,table){
+  const t=(table||($('#cTable')?.value||'')).trim();
+  if(!t) return toast('Enter your table number');
+  const items=menuItemsForCart();
+  if(!items.length) return toast('Add something first');
+  const total=items.reduce((a,i)=>a+i.price*i.qty,0);
+  const btn=$('#place'); btn.disabled=true; btn.textContent='Sending…';
+  try{
+    await addDoc(collection(db,'hotels',code,'orders'),{
+      table:String(t), items:items.map(i=>({name:i.name,price:i.price,qty:i.qty})),
+      total, note:'', status:'new', createdAt:serverTimestamp(),
+      guestAt:new Date().toISOString()
+    });
+    // push alert (best effort, works with the ntfy app even when the dashboard is closed)
+    try{ fetch(`https://ntfy.sh/tableos-${code}`,{method:'POST',body:`New order · Table ${t} · ${money(total)}`,headers:{'Title':'New order','Tags':'bell'}}).catch(()=>{}); }catch(e){}
+    cart={};
+    $('#cartbar').classList.remove('show');
+    appEl.innerHTML=`${topbar('','guest')}<div class="wrap">
+      <div class="card" style="text-align:center;padding:34px 18px">
+        <div style="font-size:44px">✅</div>
+        <h1 style="margin:10px 0 6px">Order placed</h1>
+        <p class="muted">Table ${esc(t)} · ${money(total)}</p>
+        <p class="tiny" style="margin-top:12px">The kitchen has it. Pay at the counter when you leave.</p>
+        <button class="btn primary" style="margin-top:20px" onclick="location.reload()">Order more</button>
+      </div></div>`;
+  }catch(e){ toast('Could not send order'); btn.disabled=false; btn.textContent='Place order'; }
+}
+
+/* ---------------- boot ---------------- */
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+route();
+</script>
+</body>
+</html>
