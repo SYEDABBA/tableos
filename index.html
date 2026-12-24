@@ -402,7 +402,8 @@ async function getHotel(code){ const d=await getDoc(doc(db,'hotels',code)); retu
 let seenOrders=new Set(), firstLoad=true;
 function ownerOrders(code,pane){
   pane.innerHTML=`<h2 style="margin-bottom:4px">Live orders</h2>
-    <p class="muted" style="margin:0 0 14px">New orders appear here the second a guest taps order.</p>
+    <p class="muted" style="margin:0 0 12px">New orders appear here the second a guest taps order.</p>
+    <div id="stats"></div>
     <div id="orders"></div>`;
   const box=$('#orders'); firstLoad=true; seenOrders=new Set();
   const q=query(collection(db,'hotels',code,'orders'),orderBy('createdAt','desc'),limit(60));
@@ -411,7 +412,8 @@ function ownerOrders(code,pane){
     const list=[];
     snap.forEach(d=>list.push({id:d.id,...d.data()}));
     if(!list.length){ box.innerHTML=`<div class="card"><p class="muted" style="margin:0">No orders yet. Place one from a guest phone to see it land.</p></div>`; return; }
-    box.innerHTML=list.map(o=>orderCard(code,o)).join('');
+    box.innerHTML=list.map(o=>orderCard(code,o,true)).join('');
+    renderStats(list);
     const fresh=list.filter(o=>!seenOrders.has(o.id));
     if(!firstLoad && fresh.length){
       const o=fresh[0];
@@ -422,8 +424,33 @@ function ownerOrders(code,pane){
     firstLoad=false;
   },err=>{ box.innerHTML=`<div class="card"><p class="muted">${esc(err.message)}</p></div>`; });
 }
-function orderCard(code,o){
+function renderStats(list){
+  const box=document.getElementById('stats'); if(!box) return;
+  const now=new Date();
+  const startOfDay=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+  const weekAgo=startOfDay-6*86400000;
+  const monthAgo=startOfDay-29*86400000;
+  const tsOf=o=>{ try{ return o.createdAt&&o.createdAt.toMillis?o.createdAt.toMillis():(o.createdAt?new Date(o.createdAt).getTime():0); }catch(e){ return 0; } };
+  const live=list.filter(o=>o.status!=='cancelled');
+  const sum=(from)=>live.filter(o=>tsOf(o)>=from).reduce((a,o)=>a+(o.total||0),0);
+  const today=sum(startOfDay), week=sum(weekAgo), month=sum(monthAgo);
+  const counts={};
+  live.forEach(o=>(o.items||[]).forEach(i=>{ counts[i.name]=(counts[i.name]||0)+i.qty; }));
+  const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  box.innerHTML=`<div class="card" style="margin-bottom:12px">
+    <div class="split">
+      <div><div class="tiny">Today</div><div style="font-weight:800;font-size:19px">${money(today)}</div></div>
+      <div><div class="tiny">7 days</div><div style="font-weight:800;font-size:19px">${money(week)}</div></div>
+      <div><div class="tiny">30 days</div><div style="font-weight:800;font-size:19px">${money(month)}</div></div>
+    </div>
+    ${top.length?`<div class="tiny" style="margin-top:10px">Top: ${top.map(t=>esc(t[0])+' ×'+t[1]).join(' · ')}</div>`:''}
+  </div>`;
+}
+
+function orderCard(code,o,canCancel){
   const items=(o.items||[]).map(i=>`<div class="oline"><span>${esc(i.qty)}× ${esc(i.name)}</span><span>${money(i.price*i.qty)}</span></div>`).join('');
+  const cancelBtn=(canCancel && o.status!=='cancelled' && o.status!=='served')
+    ? `<button class="btn sm ghost" data-cancel="${o.id}" data-c="${code}" style="width:100%;margin-top:8px;color:var(--bad)">Cancel order</button>` : '';
   return `<div class="order ${o.status==='new'?'new':''}">
     <div class="hd"><div class="tbl">Table ${esc(o.table)}</div><span class="badge ${esc(o.status||'new')}">${esc(o.status||'new')}</span></div>
     ${items}
@@ -433,12 +460,23 @@ function orderCard(code,o){
       <button class="btn sm" data-st="preparing" data-o="${o.id}" data-c="${code}">Preparing</button>
       <button class="btn sm" data-st="served" data-o="${o.id}" data-c="${code}">Served</button>
     </div>
+    ${cancelBtn}
   </div>`;
 }
 document.addEventListener('click',async e=>{
+  const cx=e.target.closest('[data-cancel]');
+  if(cx){
+    if(!confirm('Cancel this order?')) return;
+    try{ await updateDoc(doc(db,'hotels',cx.dataset.c,'orders',cx.dataset.cancel),{status:'cancelled',updatedAt:serverTimestamp()}); }
+    catch(err){ toast('Could not cancel'); }
+    return;
+  }
   const b=e.target.closest('[data-st]');
   if(!b) return;
-  try{ await updateDoc(doc(db,'hotels',b.dataset.c,'orders',b.dataset.o),{status:b.dataset.st, updatedAt:serverTimestamp()}); }
+  try{
+    await updateDoc(doc(db,'hotels',b.dataset.c,'orders',b.dataset.o),{status:b.dataset.st, updatedAt:serverTimestamp()});
+    try{ await updateDoc(doc(db,'hotels',b.dataset.c,'alerts',b.dataset.o),{status:b.dataset.st}); }catch(e){}
+  }
   catch(err){ toast('Could not update'); }
 });
 
@@ -759,8 +797,10 @@ async function viewCustomer(code,table){
   }
   const brand=(h.brand||{});
   if(brand.accent){
-    document.documentElement.style.setProperty('--gold', brand.accent);
-    document.documentElement.style.setProperty('--gold2', brand.accent);
+    document.querySelectorAll('.wrap, #cartbar').forEach(el=>{
+      el.style.setProperty('--gold', brand.accent);
+      el.style.setProperty('--gold2', brand.accent);
+    });
   }
   $('#cHead').innerHTML=`
     <div class="card" style="background:linear-gradient(145deg,#20242d,#14161b)">
@@ -852,25 +892,38 @@ async function placeOrder(code,table){
   const total=items.reduce((a,i)=>a+i.price*i.qty,0);
   const btn=$('#place'); btn.disabled=true; btn.textContent='Sending…';
   try{
-    await addDoc(collection(db,'hotels',code,'orders'),{
+    const orderRef=doc(collection(db,'hotels',code,'orders'));
+    await setDoc(orderRef,{
       table:String(t), items:items.map(i=>({name:i.name,price:i.price,qty:i.qty})),
       total, note:'', status:'new', createdAt:serverTimestamp(),
       guestAt:new Date().toISOString()
     });
     // alert doc the owner app watches when the screen is off (no auth needed, table+total only)
-    try{ await addDoc(collection(db,'hotels',code,'alerts'),{table:String(t),total,ts:Date.now()}); }catch(e){}
+    try{ await setDoc(doc(db,'hotels',code,'alerts',orderRef.id),{table:String(t),total,ts:Date.now(),status:'new'}); }catch(e){}
     // push alert (best effort)
     try{ fetch('https://ntfy.sh/tableos-'+code,{method:'POST',body:'New order · Table '+t+' · '+money(total),mode:'cors',keepalive:true}).catch(()=>{}); }catch(e){}
     cart={};
     $('#cartbar').classList.remove('show');
     appEl.innerHTML=`${topbar('','guest')}<div class="wrap">
-      <div class="card" style="text-align:center;padding:34px 18px">
-        <div style="font-size:44px">✅</div>
-        <h1 style="margin:10px 0 6px">Order placed</h1>
+      <div class="card" style="text-align:center;padding:30px 18px">
+        <div style="font-size:40px" id="stIcon">✅</div>
+        <h1 style="margin:8px 0 4px" id="stTitle">Order placed</h1>
         <p class="muted">Table ${esc(t)} · ${money(total)}</p>
-        <p class="tiny" style="margin-top:12px">The kitchen has it. Pay at the counter when you leave.</p>
-        <button class="btn primary" style="margin-top:20px" onclick="location.reload()">Order more</button>
+        <div id="stBadge" style="margin-top:14px"><span class="badge new">NEW</span></div>
+        <p class="tiny" style="margin-top:14px">The kitchen has it. Pay at the counter when you leave.</p>
+        <button class="btn primary" style="margin-top:18px" onclick="location.reload()">Order more</button>
       </div></div>`;
+    const map={new:['Order received','NEW'],preparing:['Being prepared','PREPARING'],served:['Served - enjoy','SERVED'],cancelled:['Cancelled','CANCELLED']};
+    try{
+      onSnapshot(doc(db,'hotels',code,'alerts',orderRef.id), snap=>{
+        const st=(snap.data()||{}).status||'new';
+        const m=map[st]||map.new;
+        const ti=document.getElementById('stTitle'), bd=document.getElementById('stBadge'), ic=document.getElementById('stIcon');
+        if(ti) ti.textContent=m[0];
+        if(bd) bd.innerHTML=`<span class="badge ${st}">${m[1]}</span>`;
+        if(ic) ic.textContent = st==='served'?'🍽':st==='cancelled'?'✕':st==='preparing'?'👨‍🍳':'✅';
+      });
+    }catch(e){}
   }catch(e){ toast('Could not send order'); btn.disabled=false; btn.textContent='Place order'; }
 }
 
