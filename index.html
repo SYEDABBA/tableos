@@ -331,6 +331,8 @@ function friendly(e){
 let unsubOrders=null, unsubHotel=null;
 async function viewOwnerHome(code, tab){
   if(!code){ location.hash='#/o'; return; }
+  try{ if(window.TableOS && window.TableOS.setHotelCode) window.TableOS.setHotelCode(code); }catch(e){}
+
   const s=session.get();
   if(!s || s.role!=='owner' || s.code!==code){
     const u = auth.currentUser;
@@ -588,6 +590,8 @@ function viewWorkerAuth(){
 }
 async function viewWorkerHome(code){
   const s=session.get();
+  try{ if(window.TableOS && window.TableOS.setHotelCode) window.TableOS.setHotelCode(code); }catch(e){}
+
   appEl.innerHTML=`
     ${topbar('','staff · '+code,`<button class="btn sm ghost" id="out">Exit</button>`)}
     <div class="wrap">
