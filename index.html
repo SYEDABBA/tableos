@@ -106,6 +106,14 @@ label{display:block;font-size:12.5px;color:var(--dim);margin:0 0 6px 4px;letter-
   border:1px solid rgba(224,180,102,.3);font-size:14px;margin-bottom:12px}
 .split{display:flex;gap:8px}
 .split>*{flex:1}
+.mi{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;background:#22262e}
+.thumb{width:46px;height:46px;border-radius:12px;border:1px solid var(--line);background:#12141a;color:var(--dim);
+  display:grid;place-items:center;font-size:17px;overflow:hidden;padding:0;flex:none;cursor:pointer}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.brandrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.swatch{width:38px;height:38px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.swatch.sel{border-color:#fff}
+.logoimg{width:52px;height:52px;border-radius:14px;object-fit:cover;background:#1b1e25;display:grid;place-items:center;font-weight:800;color:#191308}
 @media print{
   body{background:#fff;color:#000}
   .topbar,.bottom,.cartbar,.no-print{display:none!important}
@@ -191,6 +199,30 @@ async function notify(title,body){
   }catch(e){}
 }
 
+/* resize a phone photo in the browser before it goes anywhere */
+function resizeImage(file, max, quality){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onerror=reject;
+    reader.onload=()=>{
+      const img=new Image();
+      img.onerror=reject;
+      img.onload=()=>{
+        try{
+          const scale=Math.min(1, max/Math.max(img.width,img.height));
+          const c=document.createElement('canvas');
+          c.width=Math.max(1,Math.round(img.width*scale));
+          c.height=Math.max(1,Math.round(img.height*scale));
+          c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+          resolve(c.toDataURL('image/jpeg',quality));
+        }catch(e){ reject(e); }
+      };
+      img.src=reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 /* ---------------- shell ---------------- */
 function topbar(title,sub,right=''){
   return `<div class="topbar">
@@ -199,7 +231,7 @@ function topbar(title,sub,right=''){
   </div>`;
 }
 function navTabs(active,code){
-  const tabs=[['orders','🧾','Orders'],['menu','🍽','Menu'],['offer','🏷','Offer'],['team','👥','Team'],['qr','▦','QR']];
+  const tabs=[['orders','🧾','Orders'],['menu','🍽','Menu'],['offer','🏷','Offer'],['team','👥','Team'],['brand','🎨','Brand'],['qr','▦','QR']];
   return `<div class="bottom">${tabs.map(([k,i,l])=>
     `<button class="tab ${active===k?'active':''}" data-nav="${k}" data-code="${code}">
       <span class="ic">${i}</span>${l}</button>`).join('')}</div>`;
@@ -361,6 +393,7 @@ async function renderOwnerTab(code,tab){
   if(tab==='menu') return ownerMenu(code,pane);
   if(tab==='offer') return ownerOffer(code,pane);
   if(tab==='team') return ownerTeam(code,pane);
+  if(tab==='brand') return ownerBrand(code,pane);
   if(tab==='qr') return ownerQR(code,pane);
 }
 async function getHotel(code){ const d=await getDoc(doc(db,'hotels',code)); return d.exists()?{id:d.id,...d.data()}:null; }
@@ -423,7 +456,8 @@ function ownerMenu(code,pane){
       </div>
       <button class="btn primary" id="mAdd" style="margin-top:14px">＋ Add item</button>
     </div>
-    <div class="card" id="menuList"><div class="skel"></div></div>`;
+    <div class="card" id="menuList"><div class="skel"></div></div>
+    <input type="file" id="photoInput" accept="image/*" class="hide">`;
   $('#mAdd').onclick=async()=>{
     const name=$('#mName').value.trim(), price=parseInt($('#mPrice').value||'0',10), cat=$('#mCat').value.trim()||'Menu';
     if(!name||!price) return toast('Name and price');
@@ -434,6 +468,18 @@ function ownerMenu(code,pane){
       toast('Added');
     }catch(e){ toast('Failed: '+(e.code||e.message)); }
     finally{ b.disabled=false; }
+  };
+  const pi=$('#photoInput');
+  if(pi) pi.onchange=async(ev)=>{
+    const f=ev.target.files&&ev.target.files[0]; if(!f) return;
+    const id=ev.target.dataset.item, c=ev.target.dataset.c;
+    toast('Preparing photo...');
+    try{
+      const data=await resizeImage(f, 420, 0.7);
+      if(data.length>400000) return toast('Photo too large, try another');
+      await updateDoc(doc(db,'hotels',c,'menu',id),{img:data});
+      toast('Photo saved');
+    }catch(e){ toast('Could not read that photo'); }
   };
   const q=query(collection(db,'hotels',code,'menu'),orderBy('createdAt','desc'),limit(200));
   if(unsubMenu) unsubMenu();
@@ -446,6 +492,7 @@ function ownerMenu(code,pane){
     box.innerHTML=Object.entries(groups).map(([c,list])=>
       `<div class="cat">${esc(c)}</div>`+list.map(i=>`
         <div class="item">
+          <button class="thumb" data-photo="${i.id}" data-c="${code}">${i.img?`<img src="${i.img}" alt="">`:'📷'}</button>
           <div style="flex:1"><div class="nm">${esc(i.name)}</div><div class="tiny">${money(i.price)}</div></div>
           <button class="sw ${i.available?'on':''}" data-tog="${i.id}" data-c="${code}" data-v="${i.available?1:0}"></button>
           <button class="btn sm ghost" data-del="${i.id}" data-c="${code}" style="padding:8px 10px">✕</button>
@@ -457,7 +504,13 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-tog]');
   if(t){ try{ await updateDoc(doc(db,'hotels',t.dataset.c,'menu',t.dataset.tog),{available:t.dataset.v!=='1'}); }catch(err){toast('Failed')} return; }
   const d=e.target.closest('[data-del]');
-  if(d){ if(!confirm('Delete this item?')) return; try{ await deleteDoc(doc(db,'hotels',d.dataset.c,'menu',d.dataset.del)); }catch(err){toast('Failed')} }
+  if(d){ if(!confirm('Delete this item?')) return; try{ await deleteDoc(doc(db,'hotels',d.dataset.c,'menu',d.dataset.del)); }catch(err){toast('Failed')} return; }
+  const p=e.target.closest('[data-photo]');
+  if(p){
+    const inp=$('#photoInput'); if(!inp) return;
+    inp.dataset.item=p.dataset.photo; inp.dataset.c=p.dataset.c;
+    inp.value=''; inp.click();
+  }
 });
 
 /* ---- offer ---- */
@@ -517,6 +570,55 @@ async function ownerTeam(code,pane){
       ? list.map(s=>`<div class="item"><div style="flex:1"><div class="nm">${esc(s.name)}</div><div class="tiny">staff login active</div></div></div>`).join('')
       : `<p class="muted" style="margin:0">No staff yet.</p>`;
   });
+}
+
+/* ---- brand ---- */
+async function ownerBrand(code,pane){
+  const h=await getHotel(code);
+  const brand=(h&&h.brand)||{};
+  const accents=['#e0b466','#e2564a','#37c17d','#5b8def','#b06ad6','#f0a33c'];
+  pane.innerHTML=`
+    <h2 style="margin-bottom:4px">Brand</h2>
+    <p class="muted" style="margin:0 0 14px">Your hotel's name, logo and colour on its own guest page.</p>
+    <div class="card">
+      <div class="row" style="gap:12px">
+        <button class="logoimg" id="logoBtn">${brand.logo?`<img src="${brand.logo}" style="width:100%;height:100%;object-fit:cover;border-radius:14px">`:'＋'}</button>
+        <div style="flex:1">
+          <div class="nm" style="font-weight:600">Logo</div>
+          <div class="tiny">Square works best. Tap to change.</div>
+        </div>
+      </div>
+      <input type="file" id="logoInput" accept="image/*" class="hide">
+      <div class="field" style="margin-top:16px"><label>Hotel name</label><input id="brName" value="${esc(h?h.name:'')}"></div>
+      <label style="margin-top:16px">Accent colour</label>
+      <div class="brandrow" id="swatches">
+        ${accents.map(c=>`<button class="swatch ${((brand.accent||'#e0b466').toLowerCase()===c)?'sel':''}" data-accent="${c}" style="background:${c}"></button>`).join('')}
+      </div>
+      <button class="btn primary" id="brSave" style="margin-top:18px">Save brand</button>
+    </div>`;
+  let accent = brand.accent || '#e0b466';
+  pane.querySelectorAll('[data-accent]').forEach(b=>b.onclick=()=>{
+    accent=b.dataset.accent;
+    pane.querySelectorAll('[data-accent]').forEach(x=>x.classList.toggle('sel', x.dataset.accent===accent));
+  });
+  $('#logoBtn').onclick=()=>{ const i=$('#logoInput'); if(i){ i.value=''; i.click(); } };
+  $('#logoInput').onchange=async(ev)=>{
+    const f=ev.target.files&&ev.target.files[0]; if(!f) return;
+    toast('Preparing logo...');
+    try{
+      const data=await resizeImage(f, 220, 0.8);
+      await updateDoc(doc(db,'hotels',code),{'brand.logo':data});
+      $('#logoBtn').innerHTML=`<img src="${data}" style="width:100%;height:100%;object-fit:cover;border-radius:14px">`;
+      toast('Logo saved');
+    }catch(e){ toast('Could not read that image'); }
+  };
+  $('#brSave').onclick=async()=>{
+    const nm=$('#brName').value.trim();
+    try{
+      await updateDoc(doc(db,'hotels',code),{name:nm||(h?h.name:''),'brand.accent':accent});
+      toast('Brand saved');
+    }catch(e){ toast('Failed'); }
+  };
 }
 
 /* ---- QR sheets ---- */
@@ -655,10 +757,20 @@ async function viewCustomer(code,table){
     $('#cHead').innerHTML=`<div class="card"><h3>Hotel not found</h3><p class="muted" style="margin:6px 0 0">Check the code on the table sticker.</p></div>`;
     $('#cMenu').innerHTML=''; return;
   }
+  const brand=(h.brand||{});
+  if(brand.accent){
+    document.documentElement.style.setProperty('--gold', brand.accent);
+    document.documentElement.style.setProperty('--gold2', brand.accent);
+  }
   $('#cHead').innerHTML=`
     <div class="card" style="background:linear-gradient(145deg,#20242d,#14161b)">
-      <div class="tiny" style="letter-spacing:.14em;text-transform:uppercase;color:var(--gold)">Welcome to</div>
-      <h1 style="font-size:24px;margin:4px 0 2px">${esc(h.name)}</h1>
+      <div class="row" style="gap:12px;align-items:center">
+        ${brand.logo?`<img class="logoimg" src="${brand.logo}" alt="">`:''}
+        <div>
+          <div class="tiny" style="letter-spacing:.14em;text-transform:uppercase;color:var(--gold)">Welcome to</div>
+          <h1 style="font-size:24px;margin:4px 0 2px">${esc(h.name)}</h1>
+        </div>
+      </div>
       <div class="row" style="margin-top:10px;justify-content:space-between">
         <span class="pill on">Table ${esc(table||'—')}</span>
         <span class="tiny">Pay at counter</span>
@@ -679,6 +791,7 @@ async function viewCustomer(code,table){
     box.innerHTML=Object.entries(groups).map(([c,list])=>
       `<div class="cat">${esc(c)}</div>`+list.map(i=>`
         <div class="item">
+          ${i.img?`<img class="mi" src="${i.img}" alt="">`:''}
           <div style="flex:1"><div class="nm">${esc(i.name)}</div><div class="tiny">${money(i.price)}</div></div>
           <div class="qty">
             ${cart[i.id]?`<button class="qbtn" data-minus="${i.id}">−</button><span style="min-width:18px;text-align:center;font-weight:700">${cart[i.id]}</span>`:''}
