@@ -731,7 +731,7 @@ async function placeOrder(code,table){
       guestAt:new Date().toISOString()
     });
     // push alert (best effort, works with the ntfy app even when the dashboard is closed)
-    try{ fetch(`https://ntfy.sh/tableos-${code}`,{method:'POST',body:`New order · Table ${t} · ${money(total)}`,headers:{'Title':'New order','Tags':'bell'}}).catch(()=>{}); }catch(e){}
+    try{ fetch('https://ntfy.sh/tableos-'+code,{method:'POST',body:'New order · Table '+t+' · '+money(total),mode:'cors',keepalive:true}).catch(()=>{}); }catch(e){}
     cart={};
     $('#cartbar').classList.remove('show');
     appEl.innerHTML=`${topbar('','guest')}<div class="wrap">
