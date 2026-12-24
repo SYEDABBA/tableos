@@ -280,16 +280,19 @@ function viewOwnerAuth(){
       </div>
       <div id="paneUp" class="hide">
         <div class="field"><label>Hotel name</label><input id="upName" placeholder="Hotel Sai Sagar"></div>
-        <div class="field"><label>Owner name</label><input id="upOwner" placeholder="Your name"></div>
-        <div class="field"><label>Owner PIN (6+ digits)</label><input id="upPin" type="password" inputmode="numeric" placeholder="123456"></div>
-        <div class="field"><label>Tables</label><input id="upTables" inputmode="numeric" value="10"></div>
+        <div class="split" style="margin-top:12px">
+          <div class="field" style="margin:0"><label>Owner PIN</label><input id="upPin" inputmode="numeric" value="123456"></div>
+          <div class="field" style="margin:0"><label>Tables</label><input id="upTables" inputmode="numeric" value="10"></div>
+        </div>
         <button class="btn primary" id="doUp" style="margin-top:16px">Create hotel</button>
-        <p class="tiny" style="margin-top:10px">Creates the hotel code, the owner login and the guest site.</p>
+        <p class="tiny" style="margin-top:10px">One step: the hotel code, the owner login and the guest site.</p>
       </div>
     </div>
   </div>`;
   $('#tabIn').onclick=()=>{$('#paneIn').classList.remove('hide');$('#paneUp').classList.add('hide');};
-  $('#tabUp').onclick=()=>{$('#paneUp').classList.remove('hide');$('#paneIn').classList.add('hide');};
+  $('#tabUp').onclick=()=>{$('#paneUp').classList.remove('hide');$('#paneIn').classList.add('hide');
+    const p=$('#upPin'); if(p && p.value==='123456') p.value=String(Math.floor(100000+Math.random()*900000));
+    const n=$('#upName'); if(n) n.focus();};
   $('#doIn').onclick=async()=>{
     const code=$('#inCode').value.trim().toLowerCase(), pin=$('#inPin').value.trim();
     if(!code||pin.length<6) return toast('Code and 6+ digit PIN');
@@ -304,7 +307,7 @@ function viewOwnerAuth(){
     finally{ b.disabled=false; b.textContent='Sign in'; }
   };
   $('#doUp').onclick=async()=>{
-    const name=$('#upName').value.trim(), owner=$('#upOwner').value.trim(), pin=$('#upPin').value.trim();
+    const name=$('#upName').value.trim(), owner='Owner', pin=$('#upPin').value.trim();
     const tables=parseInt($('#upTables').value||'10',10);
     if(!name||pin.length<6) return toast('Hotel name and 6+ digit PIN');
     const b=$('#doUp'); b.disabled=true; b.textContent='Creating…';
@@ -317,7 +320,7 @@ function viewOwnerAuth(){
         offer:{text:'',active:false}, createdAt:serverTimestamp()
       });
       session.set({role:'owner',code,name:owner||'Owner'});
-      location.hash=`#/o/home?h=${code}`;
+      location.hash=`#/o/home?h=${code}&t=qr`;
       toast('Hotel created · code '+code.toUpperCase());
     }catch(e){ toast(friendly(e)); }
     finally{ b.disabled=false; b.textContent='Create hotel'; }
@@ -522,6 +525,12 @@ async function ownerQR(code,pane){
   const n=(h&&h.tables)||10;
   pane.innerHTML=`
     <div class="no-print">
+      <div class="card" style="margin-bottom:12px;background:linear-gradient(145deg,rgba(224,180,102,.16),rgba(224,180,102,.04));border-color:rgba(224,180,102,.35)">
+        <div class="tiny" style="letter-spacing:.14em;text-transform:uppercase;color:var(--gold)">Hotel code</div>
+        <div style="font-size:30px;font-weight:800;letter-spacing:.14em;margin:2px 0 6px">${esc(code.toUpperCase())}</div>
+        <p class="tiny" style="margin:0 0 10px">Guests scan a table QR. Staff log in with this code and their name.</p>
+        <button class="btn sm" id="copyCode" style="width:100%">Copy code for the owner</button>
+      </div>
       <h2 style="margin-bottom:4px">Table codes</h2>
       <p class="muted" style="margin:0 0 14px">Print and stick one on each table. Guests scan, order, done.</p>
       <div class="card">
@@ -546,6 +555,11 @@ async function ownerQR(code,pane){
       </div>`;}).join('')}</div>`;
   };
   draw(n);
+  const cc=$('#copyCode');
+  if(cc) cc.onclick=async()=>{
+    const text=(h?h.name:'This hotel')+' is on TableOS.\nHotel code: '+code.toUpperCase()+'\nGuest link: '+custUrl(code,1)+'\nOpen '+baseUrl()+', choose Owner, and sign in with this code.';
+    try{ await navigator.clipboard.writeText(text); toast('Copied - send it to the owner'); }catch(e){ toast('Code '+code.toUpperCase()); }
+  };
   $('#tblSave').onclick=async()=>{
     const c=Math.max(1,Math.min(200,parseInt($('#tblN').value||'10',10)));
     try{ await updateDoc(doc(db,'hotels',code),{tables:c}); }catch(e){}
