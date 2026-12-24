@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function hotel() { return /databases/$(database)/documents/hotels/$(hid); }
+    function isOwner() {
+      return request.auth != null
+        && exists(hotel())
+        && get(hotel()).data.ownerUid == request.auth.uid;
+    }
+    function isStaff() {
+      return request.auth != null && (
+        isOwner() || exists(/databases/$(database)/documents/hotels/$(hid)/staff/$(request.auth.uid))
+      );
+    }
+
+    match /hotels/{hid} {
+      // guest pages and apps read the hotel by its unguessable code
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.auth.uid == request.resource.data.ownerUid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() < 120;
+      allow update: if isStaff()
+        && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if false;
+
+      match /menu/{itemId} {
+        allow get, list: if true;            // guests must see the menu
+        allow create, update, delete: if isOwner();
+      }
+
+      match /orders/{orderId} {
+        allow get, list: if isStaff();       // never another hotel's orders
+        allow create: if request.resource.data.keys().hasAll(['table','items','total','status'])
+          && request.resource.data.status == 'new'
+          && request.resource.data.table is string
+          && request.resource.data.table.size() < 10
+          && request.resource.data.items is list
+          && request.resource.data.items.size() > 0
+          && request.resource.data.items.size() <= 60
+          && request.resource.data.total is number
+          && request.resource.data.total >= 0;
+        allow update: if isStaff();
+        allow delete: if isOwner();
+      }
+
+      match /staff/{uid} {
+        allow get, list: if isStaff();
+        allow write: if isOwner();
+      }
+    }
+  }
+}
