@@ -121,8 +121,8 @@ label{display:block;font-size:12.5px;color:var(--dim);margin:0 0 6px 4px;letter-
 <div id="toast" class="toast"></div>
 
 <script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, deleteApp }
+import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, collection, onSnapshot,
   query, orderBy, limit, serverTimestamp, getDocs, where }
@@ -213,7 +213,7 @@ function route(){
   const seg = path.split('/').filter(Boolean);
   window.scrollTo(0,0);
   if(seg[0]==='m') return viewCustomer(q.get('h'), q.get('t'));
-  if(seg[0]==='o' && seg[1]==='home') return viewOwnerHome(q.get('h'), seg[2]||'orders');
+  if(seg[0]==='o' && seg[1]==='home') return viewOwnerHome(q.get('h'), q.get('t')||'orders');
   if(seg[0]==='o') return viewOwnerAuth();
   if(seg[0]==='w' && seg[1]==='home') return viewWorkerHome(q.get('h'));
   if(seg[0]==='w') return viewWorkerAuth();
@@ -341,7 +341,7 @@ async function viewOwnerHome(code, tab){
     <div class="wrap" id="pane"><div class="skel"></div></div>
     ${navTabs(tab,code)}`;
   $('#out').onclick=()=>{ signOut(auth).catch(()=>{}); session.clear(); location.hash='#/'; };
-  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{ location.hash=`#/o/home?h=${code}/${b.dataset.nav}`; });
+  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{ location.hash=`#/o/home?h=${code}&t=${b.dataset.nav}`; });
   renderOwnerTab(code,tab);
 }
 async function renderOwnerTab(code,tab){
