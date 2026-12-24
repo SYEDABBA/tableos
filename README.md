@@ -60,7 +60,6 @@ with photos on four of them, and a running offer. The food photos are freely lic
 Wikimedia images used only to show the layout; a real hotel uploads its own.
 
 ## Known gaps
-- No way to remove a photo once uploaded (re-uploading replaces it).
 - The orders list shows the last 60; there is no day-by-day history.
 - The APK has not been run on a physical phone yet. Everything below it is verified:
   the alert doc is written on every order and the exact REST call the app makes returns it.
