@@ -1150,7 +1150,7 @@ async function placeOrder(code,table){
     try{ fetch('https://ntfy.sh/tableos-'+code,{method:'POST',body:'New order · Table '+t+' · '+money(total),mode:'cors',keepalive:true}).catch(()=>{}); }catch(e){}
     cart={};
     $('#cartbar').classList.remove('show');
-    appEl.innerHTML=`${topbar('','guest')}<div class="wrap">
+    appEl.innerHTML=`${topbar((hotelCache&&hotelCache.name)||'',(hotelCache&&hotelCache.brand&&hotelCache.brand.logo)?'':'Table '+esc(t)+' · Pay at counter')}<div class="wrap">
       <div class="card" style="text-align:center;padding:30px 18px">
         <div style="font-size:40px" id="stIcon">✅</div>
         <h1 style="margin:8px 0 4px" id="stTitle">Order placed</h1>
