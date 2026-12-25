@@ -1073,17 +1073,18 @@ async function viewCustomer(code,table){
     if(!items.length){ box.innerHTML=`<div class="card"><p class="muted" style="margin:0">The menu is being updated. Please ask the staff.</p></div>`; return; }
     const groups={};
     items.forEach(i=>{(groups[i.category||'Menu']=groups[i.category||'Menu']||[]).push(i)});
-    box.innerHTML=Object.entries(groups).map(([c,list])=>
-      `<div class="cat">${esc(c)}</div>`+list.map(i=>`
+    box.innerHTML=Object.entries(groups).map(([c,list])=>{
+      const anyImg=list.some(x=>x.img);
+      return `<div class="cat">${esc(c)}</div>`+list.map(i=>`
         <div class="item">
-          ${i.img?`<img class="mi" src="${i.img}" alt="">`:''}
+          ${i.img?`<img class="mi" src="${i.img}" alt="">`:(anyImg?`<div class="mi" style="background:#0f1116;border:1px dashed #2b303a"></div>`:'')}
           <div style="flex:1;min-width:0"><div class="nm">${esc(i.name)}</div><div class="pr" style="font-size:13.5px">${money(i.price)}</div></div>
           <div class="qty">
             ${cart[i.id]?`<button class="qbtn" data-minus="${i.id}">−</button><span style="min-width:18px;text-align:center;font-weight:700">${cart[i.id]}</span>`:''}
             <button class="qbtn add" data-plus="${i.id}">+</button>
           </div>
-        </div>`).join('')
-    ).join('');
+        </div>`).join('');
+    }).join('');
     box.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>{
       const id=b.dataset.plus; cart[id]=(cart[id]||0)+1; paintCart(code); snapRefresh();
     });
