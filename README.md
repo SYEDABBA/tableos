@@ -65,3 +65,11 @@ Wikimedia images used only to show the layout; a real hotel uploads its own.
   the alert doc is written on every order and the exact REST call the app makes returns it.
 - No item photos.
 - API key in index.html is a public Firebase web key; restrict it to `syedabba.github.io` in Google Cloud.
+
+## Auth and rules (December 2026)
+
+- Owner: signs up with hotel name + email + password on one screen and lands on the QR tab with the hotel code. Login is email + password; the app finds the hotel with `where('ownerUid','==',uid)`.
+- Existing demo hotel: `o.yngqsh@hotelmenu.app` / `123456` (a code+PIN fallback link still exists under the login form).
+- Staff: hotel code + name + PIN, unchanged.
+- `firestore.rules` in this repo is the source of truth and now includes the `/alerts` block. Publish it as-is; an older copy without `/alerts` breaks the phone app's new-order watch.
+- Hotel functions are declared inside `match /hotels/{hid}` so `hid` is in scope; a top-level function using `$(hid)` does not resolve and silently denies every owner and staff read.
