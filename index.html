@@ -287,7 +287,7 @@ function route(){
   window.scrollTo(0,0);
   if(seg[0]==='m') return viewCustomer(q.get('h'), q.get('t'));
   if(seg[0]==='o' && seg[1]==='home') return viewOwnerHome(q.get('h'), q.get('t')||'orders');
-  if(seg[0]==='o') return viewOwnerAuth();
+  if(seg[0]==='o') return viewOwnerAuth(seg[1]==='up'?'up':'in');
   if(seg[0]==='w' && seg[1]==='home') return viewWorkerHome(q.get('h'));
   if(seg[0]==='w') return viewWorkerAuth();
   return viewLanding();
@@ -320,7 +320,10 @@ function viewLanding(){
           <button class="btn primary" id="ctaOpen" style="width:auto;padding:12px 20px">Open</button>
         </div>
       </div>` : `
-      <button class="btn primary" id="ctaOwner" style="height:54px;font-size:17px">Owner login</button>
+      <div class="split" style="gap:10px">
+        <button class="btn primary" id="ctaLogin" style="height:54px;font-size:17px">Log in</button>
+        <button class="btn" id="ctaSignup" style="height:54px;font-size:17px">Sign up</button>
+      </div>
       <p class="tiny" style="text-align:center;margin:10px 0 0">₹5,000 one time per hotel. No monthly fee.</p>`}
 
     <div class="card" style="margin-top:18px">
@@ -347,7 +350,7 @@ function viewLanding(){
       <div class="inc">${ck}<span>Staff logins for the counter</span></div>
       <div class="inc">${ck}<span>New orders ringing on your phone</span></div>
       <div class="inc">${ck}<span>Daily offer banner and sales for the day, week and month</span></div>
-      <button class="btn primary" id="ctaOwner2" style="margin-top:16px">Owner login</button>
+      <button class="btn primary" id="ctaSignup2" style="margin-top:16px">Create my hotel</button>
     </div>
 
     <div class="footlinks">
@@ -357,87 +360,111 @@ function viewLanding(){
     <div class="card hide" id="setup" style="margin-top:14px">
       <div class="eyebrow" style="margin-bottom:8px">Setup</div>
       <a class="btn primary" href="TableOS.apk" download>Install the app (Android)</a>
-      <p class="tiny" style="margin:8px 0 14px">Put TableOS on the phone that takes the orders. Android may ask you to allow install from this browser the first time.</p>
-      <div class="field"><label>Hotel code</label><input id="setupCode" placeholder="Your hotel code" autocapitalize="off"></div>
-      <div class="field"><label>Table number</label><input id="setupTable" inputmode="numeric" placeholder="1"></div>
-      <button class="btn ghost" id="setupGo" style="margin-top:12px">Open the guest menu</button>
+      <p class="tiny" style="margin:8px 0 0">Put TableOS on the phone that takes the orders. Android may ask you to allow install from this browser the first time.</p>
     </div>
     <p class="tiny" style="text-align:center;margin-top:24px">TableOS · Mysuru, Karnataka</p>
   </div>`;
-  const go=()=>{ location.hash='#/o'; };
-  const a=$('#ctaOwner'), b=$('#ctaOwner2'); if(a)a.onclick=go; if(b)b.onclick=go;
+  const c1=$('#ctaLogin'), c2=$('#ctaSignup'), c3=$('#ctaSignup2');
+  if(c1) c1.onclick=()=>{ location.hash='#/o'; };
+  if(c2) c2.onclick=()=>{ location.hash='#/o/up'; };
+  if(c3) c3.onclick=()=>{ location.hash='#/o/up'; };
   const op=$('#ctaOpen');
   if(op) op.onclick=()=>{ location.hash = s.role==='owner' ? `#/o/home?h=${s.code}` : `#/w/home?h=${s.code}`; };
   $('#setupToggle').onclick=(e)=>{ e.preventDefault(); $('#setup').classList.toggle('hide'); };
-  $('#setupGo').onclick=()=>{
-    const c=$('#setupCode').value.trim().toLowerCase(), t=$('#setupTable').value.trim()||'1';
-    if(!c) return toast('Enter the hotel code');
-    location.hash=`#/m?h=${c}&t=${t}`;
-  };
 }
 
 /* ---------------- owner auth ---------------- */
-function viewOwnerAuth(){
+function viewOwnerAuth(mode){
+  const up = mode==='up';
   appEl.innerHTML=`
   ${topbar('','owner')}
   <div class="wrap">
-    <div class="hero"><h1>Owner</h1><p>Manage the menu, watch orders land, switch items off in one tap.</p></div>
-    <div class="card">
-      <div class="split" style="margin-bottom:14px">
-        <button class="btn sm" id="tabIn" style="width:100%">Sign in</button>
-        <button class="btn sm ghost" id="tabUp" style="width:100%">New hotel</button>
-      </div>
-      <div id="paneIn">
-        <div class="field"><label>Hotel code</label><input id="inCode" placeholder="k3f9qa" autocapitalize="off"></div>
-        <div class="field"><label>Owner PIN</label><input id="inPin" type="password" inputmode="numeric" placeholder="6+ digits"></div>
-        <button class="btn primary" id="doIn" style="margin-top:16px">Sign in</button>
-      </div>
-      <div id="paneUp" class="hide">
-        <div class="field"><label>Hotel name</label><input id="upName" placeholder="Hotel Sai Sagar"></div>
-        <div class="split" style="margin-top:12px">
-          <div class="field" style="margin:0"><label>Owner PIN</label><input id="upPin" inputmode="numeric" value="123456"></div>
-          <div class="field" style="margin:0"><label>Tables</label><input id="upTables" inputmode="numeric" value="10"></div>
-        </div>
-        <button class="btn primary" id="doUp" style="margin-top:16px">Create hotel</button>
-        <p class="tiny" style="margin-top:10px">One step: the hotel code, the owner login and the guest site.</p>
-      </div>
+    <div style="padding:8px 2px 16px">
+      <div class="eyebrow">${up?'New hotel':'Owner'}</div>
+      <h1 style="margin-top:8px">${up?'Create your hotel':'Log in'}</h1>
+      <p class="muted" style="margin:8px 0 0">${up?'One screen. Your hotel code is ready at the end.':'Your menu, your orders and your staff, on your phone.'}</p>
     </div>
+    <div class="card">
+      ${up?`
+        <div class="field"><label>Hotel name</label><input id="upName" placeholder="Hotel Sai Sagar" autocomplete="organization"></div>
+        <div class="field"><label>Email</label><input id="upEmail" type="email" placeholder="you@example.com" autocomplete="email" autocapitalize="off"></div>
+        <div class="field"><label>Password</label><input id="upPw" type="password" placeholder="6 or more characters" autocomplete="new-password"></div>
+        <button class="btn primary" id="doUp" style="margin-top:16px">Create my hotel</button>
+        <p class="tiny" style="margin:10px 0 0">Your hotel code and staff login appear on the next screen.</p>
+      `:`
+        <div class="field"><label>Email</label><input id="inEmail" type="email" placeholder="you@example.com" autocomplete="email" autocapitalize="off"></div>
+        <div class="field"><label>Password</label><input id="inPw" type="password" placeholder="Your password" autocomplete="current-password"></div>
+        <button class="btn primary" id="doIn" style="margin-top:16px">Log in</button>
+      `}
+    </div>
+    <p class="tiny" style="text-align:center;margin-top:16px">
+      ${up?`Already have a hotel? <a href="#/o">Log in</a>`:`New hotel? <a href="#/o/up">Sign up</a>`}
+    </p>
+    ${up?'':`<p class="tiny" style="text-align:center;margin-top:8px"><a href="#" id="legacy">I have a hotel code instead</a></p>
+    <div id="legacyBox" class="card hide" style="margin-top:12px">
+      <div class="field"><label>Hotel code</label><input id="inCode" placeholder="k3f9qa" autocapitalize="off"></div>
+      <div class="field"><label>Owner PIN</label><input id="inPin" type="password" inputmode="numeric" placeholder="6+ digits"></div>
+      <button class="btn primary" id="doCode" style="margin-top:16px">Sign in with code</button>
+    </div>`}
   </div>`;
-  $('#tabIn').onclick=()=>{$('#paneIn').classList.remove('hide');$('#paneUp').classList.add('hide');};
-  $('#tabUp').onclick=()=>{$('#paneUp').classList.remove('hide');$('#paneIn').classList.add('hide');
-    const p=$('#upPin'); if(p && p.value==='123456') p.value=String(Math.floor(100000+Math.random()*900000));
-    const n=$('#upName'); if(n) n.focus();};
-  $('#doIn').onclick=async()=>{
+
+  const afterLogin=async()=>{
+    const u=auth.currentUser;
+    if(!u) return toast('Could not sign in');
+    let snap;
+    try{ snap=await getDocs(query(collection(db,'hotels'),where('ownerUid','==',u.uid),limit(1))); }
+    catch(e){ return toast('Could not open your hotel'); }
+    if(snap.empty){ toast('Add your hotel to finish'); location.hash='#/o/up'; return; }
+    const d=snap.docs[0];
+    session.set({role:'owner',code:d.id,name:d.data().ownerName||'Owner',email:u.email||''});
+    location.hash=`#/o/home?h=${d.id}`;
+  };
+
+  const di=$('#doIn');
+  if(di) di.onclick=async()=>{
+    const em=$('#inEmail').value.trim(), pw=$('#inPw').value;
+    if(!em||!pw) return toast('Email and password');
+    di.disabled=true; di.textContent='Logging in...';
+    try{ await signInWithEmailAndPassword(auth,em,pw); await afterLogin(); }
+    catch(e){ toast(friendly(e)); }
+    finally{ di.disabled=false; di.textContent='Log in'; }
+  };
+
+  const du=$('#doUp');
+  if(du) du.onclick=async()=>{
+    const nm=$('#upName').value.trim(), em=$('#upEmail').value.trim(), pw=$('#upPw').value;
+    if(!nm) return toast('Enter the hotel name');
+    if(!em||em.indexOf('@')<1) return toast('Enter your email');
+    if(pw.length<6) return toast('Password needs 6 or more characters');
+    du.disabled=true; du.textContent='Creating...';
+    try{
+      const cred=await createUserWithEmailAndPassword(auth,em,pw);
+      const code=code6();
+      await setDoc(doc(db,'hotels',code),{
+        name:nm, ownerName:'Owner', ownerUid:cred.user.uid, ownerEmail:em,
+        tables:10, currency:'₹', offer:{text:'',active:false}, createdAt:serverTimestamp()
+      });
+      session.set({role:'owner',code,name:'Owner',email:em});
+      location.hash=`#/o/home?h=${code}&t=qr`;
+    }catch(e){ toast(friendly(e)); }
+    finally{ du.disabled=false; du.textContent='Create my hotel'; }
+  };
+
+  const lg=$('#legacy');
+  if(lg) lg.onclick=(e)=>{ e.preventDefault(); $('#legacyBox').classList.remove('hide'); };
+  const dc=$('#doCode');
+  if(dc) dc.onclick=async()=>{
     const code=$('#inCode').value.trim().toLowerCase(), pin=$('#inPin').value.trim();
     if(!code||pin.length<6) return toast('Code and 6+ digit PIN');
-    const b=$('#doIn'); b.disabled=true; b.textContent='Signing in…';
+    dc.disabled=true; dc.textContent='Signing in...';
     try{
-      const cred=await signInWithEmailAndPassword(auth, ownerEmail(code), pin);
+      await signInWithEmailAndPassword(auth,ownerEmail(code),pin);
       const snap=await getDoc(doc(db,'hotels',code));
       if(!snap.exists()) throw new Error('Hotel not found');
       session.set({role:'owner',code,name:snap.data().ownerName||'Owner'});
       location.hash=`#/o/home?h=${code}`;
     }catch(e){ toast(friendly(e)); }
-    finally{ b.disabled=false; b.textContent='Sign in'; }
-  };
-  $('#doUp').onclick=async()=>{
-    const name=$('#upName').value.trim(), owner='Owner', pin=$('#upPin').value.trim();
-    const tables=parseInt($('#upTables').value||'10',10);
-    if(!name||pin.length<6) return toast('Hotel name and 6+ digit PIN');
-    const b=$('#doUp'); b.disabled=true; b.textContent='Creating…';
-    try{
-      const code=code6();
-      const cred=await createUserWithEmailAndPassword(auth, ownerEmail(code), pin);
-      await setDoc(doc(db,'hotels',code),{
-        name, ownerName:owner||'Owner', ownerUid:cred.user.uid, ownerEmail:ownerEmail(code),
-        tables: Math.max(1,Math.min(200,tables||10)), currency:'₹',
-        offer:{text:'',active:false}, createdAt:serverTimestamp()
-      });
-      session.set({role:'owner',code,name:owner||'Owner'});
-      location.hash=`#/o/home?h=${code}&t=qr`;
-      toast('Hotel created · code '+code.toUpperCase());
-    }catch(e){ toast(friendly(e)); }
-    finally{ b.disabled=false; b.textContent='Create hotel'; }
+    finally{ dc.disabled=false; dc.textContent='Sign in with code'; }
   };
 }
 function friendly(e){
@@ -445,7 +472,10 @@ function friendly(e){
   if(m.includes('email-already-in-use')) return 'That code is taken, try again';
   if(m.includes('wrong-password')||m.includes('invalid-credential')) return 'Wrong PIN';
   if(m.includes('user-not-found')) return 'No such hotel login';
-  if(m.includes('weak-password')) return 'PIN must be 6+ characters';
+  if(m.includes('weak-password')) return 'Password needs 6 or more characters';
+  if(m.includes('invalid-email')) return 'Check the email address';
+  if(m.includes('missing-password')) return 'Enter your password';
+  if(m.includes('too-many-requests')) return 'Too many tries, wait a minute';
   if(m.includes('network')) return 'No connection';
   return (e&&e.message)||'Something went wrong';
 }
@@ -761,10 +791,13 @@ async function ownerQR(code,pane){
   pane.innerHTML=`
     <div class="no-print">
       <div class="card" style="margin-bottom:12px;background:linear-gradient(145deg,rgba(224,180,102,.16),rgba(224,180,102,.04));border-color:rgba(224,180,102,.35)">
-        <div class="tiny" style="letter-spacing:.14em;text-transform:uppercase;color:var(--gold)">Hotel code</div>
-        <div style="font-size:30px;font-weight:800;letter-spacing:.14em;margin:2px 0 6px">${esc(code.toUpperCase())}</div>
-        <p class="tiny" style="margin:0 0 10px">Guests scan a table QR. Staff log in with this code and their name.</p>
-        <button class="btn sm" id="copyCode" style="width:100%">Copy code for the owner</button>
+        <div class="eyebrow">Hotel code</div>
+        <div style="font-size:32px;font-weight:800;letter-spacing:.1em;margin:4px 0 10px">${esc(code.toUpperCase())}</div>
+        <div class="split" style="gap:8px">
+          <button class="btn sm" id="copyCode" style="width:100%">Copy code</button>
+          <button class="btn sm ghost" id="copyStaff" style="width:100%">Copy staff login</button>
+        </div>
+        <p class="tiny" style="margin:10px 0 0">Your staff open the app and enter this code, their name and their PIN. Guests never type it: the code on the table carries it.</p>
       </div>
       <h2 style="margin-bottom:4px">Table codes</h2>
       <p class="muted" style="margin:0 0 14px">Print and stick one on each table. Guests scan, order, done.</p>
@@ -794,6 +827,11 @@ async function ownerQR(code,pane){
   if(cc) cc.onclick=async()=>{
     const text=(h?h.name:'This hotel')+' is on TableOS.\nHotel code: '+code.toUpperCase()+'\nGuest link: '+custUrl(code,1)+'\nOpen '+baseUrl()+', choose Owner, and sign in with this code.';
     try{ await navigator.clipboard.writeText(text); toast('Copied - send it to the owner'); }catch(e){ toast('Code '+code.toUpperCase()); }
+  };
+  const cs=$('#copyStaff');
+  if(cs) cs.onclick=async()=>{
+    const text='TableOS staff login\nHotel code: '+code.toUpperCase()+'\nName: your name\nPIN: the PIN the owner gave you\nOpen '+baseUrl();
+    try{ await navigator.clipboard.writeText(text); toast('Staff login copied'); }catch(e){ toast('Hotel code '+code.toUpperCase()); }
   };
   $('#tblSave').onclick=async()=>{
     const c=Math.max(1,Math.min(200,parseInt($('#tblN').value||'10',10)));
