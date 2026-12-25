@@ -62,6 +62,22 @@ label{display:block;font-size:12.5px;color:var(--dim);margin:0 0 6px 4px;letter-
 .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border-radius:13px;
   color:var(--dim);font-size:11px;font-weight:600;cursor:pointer;border:none;background:none}
 .tab.active{color:var(--gold);background:rgba(224,180,102,.09)}
+.tab:active{transform:scale(.96)}
+#pane.in{animation:panein .19s cubic-bezier(.22,.61,.36,1)}
+@keyframes panein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.srow{display:flex;align-items:center;gap:13px;width:100%;padding:15px 0;border:none;border-bottom:1px solid var(--line);
+  background:none;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.srow:last-child{border-bottom:none}
+.srow:active{opacity:.7}
+.srow .sic{width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;
+  background:rgba(224,180,102,.1);color:var(--gold)}
+.srow .stx{flex:1;display:flex;flex-direction:column;gap:2px}
+.srow .stx b{font-size:15.5px;font-weight:600}
+.srow .stx small{font-size:12.5px;color:var(--dim)}
+.srow .sgo{color:var(--dim);display:flex}
+.back{display:inline-flex;align-items:center;gap:2px;border:none;background:none;color:var(--dim);
+  font:inherit;font-size:14px;font-weight:600;padding:4px 0 14px;cursor:pointer}
+.back svg{transform:rotate(180deg)}
 .tab .ic{font-size:19px;line-height:1}
 .item{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:none}
@@ -197,6 +213,8 @@ const ICONS={
  trash:'<path d="M4.5 7h15"/><path d="M9.5 7V4.8h5V7"/><path d="m6.5 7 .9 12.2a1.6 1.6 0 0 0 1.6 1.5h6a1.6 1.6 0 0 0 1.6-1.5L17.5 7"/>',
  printer:'<path d="M6.5 9V3.5h11V9"/><rect x="3" y="9" width="18" height="7" rx="2"/><path d="M6.5 14.5h11V21h-11z"/>',
  tag:'<path d="M20.4 13.3 12.7 21 3 11.3V3h8.3l9.1 9.1a1.5 1.5 0 0 1 0 1.2z"/><circle cx="7.6" cy="7.6" r="1.4"/>',
+ setup:'<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2.1"/><circle cx="15" cy="12" r="2.1"/><circle cx="8" cy="17" r="2.1"/>',
+ chev:'<path d="m9.5 6 6 6-6 6"/>',
  x:'<path d="M6 6l12 12M18 6 6 18"/>'
 };
 const icon=(n,sz=20)=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||''}</svg>`;
@@ -280,7 +298,7 @@ function topbar(title,sub,right=''){
   </div>`;
 }
 function navTabs(active,code){
-  const tabs=[['orders','Orders'],['menu','Menu'],['offer','Offer'],['team','Team'],['brand','Brand'],['qr','QR']];
+  const tabs=[['orders','Orders'],['menu','Menu'],['setup','Setup']];
   return `<div class="bottom">${tabs.map(([k,l])=>
     `<button class="tab ${active===k?'active':''}" data-nav="${k}" data-code="${code}">
       <span class="ic">${icon(k,21)}</span>${l}</button>`).join('')}</div>`;
@@ -509,12 +527,41 @@ async function viewOwnerHome(code, tab){
 }
 async function renderOwnerTab(code,tab){
   const pane=$('#pane');
+  pane.classList.remove('in'); void pane.offsetWidth; pane.classList.add('in');
+  if(tab!=='setup') setupSub=null;
   if(tab==='orders') return ownerOrders(code,pane);
   if(tab==='menu') return ownerMenu(code,pane);
-  if(tab==='offer') return ownerOffer(code,pane);
-  if(tab==='team') return ownerTeam(code,pane);
-  if(tab==='brand') return ownerBrand(code,pane);
-  if(tab==='qr') return ownerQR(code,pane);
+  if(tab==='setup') return ownerSetup(code,pane);
+}
+
+/* ---- setup: one short list instead of four separate tabs ---- */
+let setupSub=null;
+function setupRow(k,t,sub){ return `<button class="srow" data-sub="${k}">
+    <span class="sic">${icon(k,20)}</span>
+    <span class="stx"><b>${esc(t)}</b><small>${esc(sub)}</small></span>
+    <span class="sgo">${icon('chev',17)}</span></button>`; }
+async function ownerSetup(code,pane){
+  const sub = setupSub;
+  if(sub){
+    const map = {qr:['qr',ownerQR], team:['team',ownerTeam], offer:['offer',ownerOffer], brand:['brand',ownerBrand]};
+    const meta = map[sub];
+    if(!meta){ setupSub=null; return ownerSetup(code,pane); }
+    pane.innerHTML=`<button class="back" id="subBack">${icon('chev',16)}<span>Setup</span></button><div id="subbox"></div>`;
+    $('#subBack').onclick=()=>{ setupSub=null; renderOwnerTab(code,'setup'); };
+    return meta[1](code,$('#subbox'));
+  }
+  const h=await getHotel(code);
+  const off=(h&&h.offer&&h.offer.active&&h.offer.text)?'On now':'Off';
+  pane.innerHTML=`
+    <h2 style="margin-bottom:4px">Setup</h2>
+    <p class="muted" style="margin:0 0 16px">Everything a guest sees, and who can log in.</p>
+    <div class="card" style="padding:4px 16px">
+      ${setupRow('qr','QR and tables','The code that sits on your tables')}
+      ${setupRow('team','Staff logins','Who can take orders')}
+      ${setupRow('offer',"Today's offer",'One line at the top of the guest menu · '+off)}
+      ${setupRow('brand','Brand','Name, colour and logo')}
+    </div>`;
+  pane.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{ setupSub=b.dataset.sub; renderOwnerTab(code,'setup'); });
 }
 async function getHotel(code){ const d=await getDoc(doc(db,'hotels',code)); return d.exists()?{id:d.id,...d.data()}:null; }
 
