@@ -75,6 +75,8 @@ label{display:block;font-size:12.5px;color:var(--dim);margin:0 0 6px 4px;letter-
 .srow .stx b{font-size:15.5px;font-weight:600}
 .srow .stx small{font-size:12.5px;color:var(--dim)}
 .srow .sgo{color:var(--dim);display:flex}
+.stico{width:64px;height:64px;margin:0 auto;border-radius:50%;display:grid;place-items:center;
+  background:rgba(224,180,102,.12);color:var(--gold)}
 .back{display:inline-flex;align-items:center;gap:2px;border:none;background:none;color:var(--dim);
   font:inherit;font-size:14px;font-weight:600;padding:4px 0 14px;cursor:pointer}
 .back svg{transform:rotate(180deg)}
@@ -1207,7 +1209,7 @@ async function placeOrder(code,table){
     $('#cartbar').classList.remove('show');
     appEl.innerHTML=`${topbar((hotelCache&&hotelCache.name)||'',(hotelCache&&hotelCache.brand&&hotelCache.brand.logo)?'':'Table '+esc(t)+' · Pay at counter')}<div class="wrap">
       <div class="card" style="text-align:center;padding:30px 18px">
-        <div style="font-size:40px" id="stIcon">✅</div>
+        <div class="stico" id="stIcon">${icon('check',34)}</div>
         <h1 style="margin:8px 0 4px" id="stTitle">Order placed</h1>
         <p class="muted">Table ${esc(t)} · ${money(total)}</p>
         <div id="stBadge" style="margin-top:14px"><span class="badge new">NEW</span></div>
@@ -1222,7 +1224,7 @@ async function placeOrder(code,table){
         const ti=document.getElementById('stTitle'), bd=document.getElementById('stBadge'), ic=document.getElementById('stIcon');
         if(ti) ti.textContent=m[0];
         if(bd) bd.innerHTML=`<span class="badge ${st}">${m[1]}</span>`;
-        if(ic) ic.textContent = st==='served'?'🍽':st==='cancelled'?'✕':st==='preparing'?'👨‍🍳':'✅';
+        if(ic) ic.innerHTML = icon({served:'check',cancelled:'x',preparing:'menu'}[st]||'check',34);
       });
     }catch(e){}
   }catch(e){ toast('Could not send order'); btn.disabled=false; btn.textContent='Place order'; }
