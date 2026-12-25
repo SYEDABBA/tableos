@@ -12,6 +12,17 @@
   --gold:#e0b466; --gold2:#f3d29a; --text:#f2f3f5; --dim:#9aa0ad; --ok:#37c17d; --warn:#f0a33c; --bad:#e2564a;
   --r:18px; --shadow:0 12px 40px rgba(0,0,0,.45);
 }
+html[data-theme="chilli"]{--bg:#130607;--card:#1f0d0f;--card2:#281114;--line:#3d1a1d;
+  --gold:#ff5a3c;--gold2:#ffb199;--text:#fff4f1;--dim:#c69a92}
+html[data-theme="emerald"]{--bg:#03110c;--card:#0a1f18;--card2:#0e271e;--line:#1d3a30;
+  --gold:#38d39f;--gold2:#9bf0d0;--text:#eefaf5;--dim:#8fb8a9}
+html[data-theme="royal"]{--bg:#090616;--card:#130e27;--card2:#191232;--line:#2b2150;
+  --gold:#a98bff;--gold2:#d6c6ff;--text:#f4f1ff;--dim:#a79ec9}
+html[data-theme="night"]{--bg:#050608;--card:#0f1216;--card2:#14181e;--line:#20262e;
+  --gold:#e8e8ea;--gold2:#ffffff;--text:#f4f5f7;--dim:#98a0ab}
+.themebtn{padding:11px 15px;border-radius:13px;border:1px solid var(--line);background:#12141a;color:var(--text);
+  font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.themebtn.sel{border-color:var(--gold);color:var(--gold);background:rgba(224,180,102,.08)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -226,6 +237,7 @@ const ICONS={
 };
 const icon=(n,sz=20)=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||''}</svg>`;
 
+function applyTheme(t){ try{ document.documentElement.dataset.theme = t||'gold'; }catch(e){} }
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2600);}
 function code6(){const A='abcdefghjkmnpqrstuvwxyz23456789';let s='';crypto.getRandomValues(new Uint32Array(6)).forEach(n=>s+=A[n%A.length]);return s;}
 function slug(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,14)||'x';}
@@ -530,6 +542,7 @@ async function viewOwnerHome(code, tab){
     <div class="wrap" id="pane"><div class="skel"></div></div>
     ${navTabs(normTab(tab),code)}`;
   $('#out').onclick=()=>{ signOut(auth).catch(()=>{}); session.clear(); location.hash='#/'; };
+  getHotel(code).then(h=>applyTheme(h&&h.theme)).catch(()=>{});
   document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
     const t=b.dataset.nav;
     if(t==='setup') setupSub=null;
@@ -902,6 +915,11 @@ async function ownerBrand(code,pane){
       <div class="brandrow" id="swatches">
         ${accents.map(c=>`<button class="swatch ${((brand.accent||'#e0b466').toLowerCase()===c)?'sel':''}" data-accent="${c}" style="background:${c}"></button>`).join('')}
       </div>
+      <label style="margin-top:18px">Theme</label>
+      <div class="brandrow" id="themePick">
+        ${[['gold','Gold'],['chilli','Chilli'],['emerald','Emerald'],['royal','Royal'],['night','Ink']].map(([k,l])=>
+          `<button class="themebtn ${((h&&h.theme)||'gold')===k?'sel':''}" data-th="${k}">${l}</button>`).join('')}
+      </div>
       <button class="btn primary" id="brSave" style="margin-top:18px">Save brand</button>
     </div>
     <div class="eyebrow" style="margin:20px 0 8px">On the guest page</div>
@@ -946,10 +964,15 @@ async function ownerBrand(code,pane){
       toast('Logo saved');
     }catch(e){ toast('Could not read that image'); }
   };
+  let theme=(h&&h.theme)||'gold';
+  pane.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{
+    theme=b.dataset.th; applyTheme(theme);
+    pane.querySelectorAll('[data-th]').forEach(x=>x.classList.toggle('sel', x.dataset.th===theme));
+  });
   $('#brSave').onclick=async()=>{
     const nm=$('#brName').value.trim();
     try{
-      await updateDoc(doc(db,'hotels',code),{name:nm||(h?h.name:''),'brand.accent':accent});
+      await updateDoc(doc(db,'hotels',code),{name:nm||(h?h.name:''),'brand.accent':accent,theme});
       toast('Brand saved');
     }catch(e){ toast('Failed'); }
   };
@@ -1103,6 +1126,7 @@ async function viewCustomer(code,table){
     $('#cHead').innerHTML=`<div class="card"><h3>Hotel not found</h3><p class="muted" style="margin:6px 0 0">Check the code on the table sticker.</p></div>`;
     $('#cMenu').innerHTML=''; return;
   }
+  applyTheme(h.theme);
   const brand=(h.brand||{});
   if(brand.accent){
     document.querySelectorAll('.wrap, #cartbar, .topbar').forEach(el=>{
