@@ -520,13 +520,16 @@ async function viewOwnerHome(code, tab){
   appEl.innerHTML=`
     ${topbar('', 'owner · '+code, `<button class="tbout" id="out">Sign out</button>`)}
     <div class="wrap" id="pane"><div class="skel"></div></div>
-    ${navTabs(tab,code)}`;
+    ${navTabs(normTab(tab),code)}`;
   $('#out').onclick=()=>{ signOut(auth).catch(()=>{}); session.clear(); location.hash='#/'; };
   document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{ location.hash=`#/o/home?h=${code}&t=${b.dataset.nav}`; });
   renderOwnerTab(code,tab);
 }
+const OLD_TABS={qr:'qr',team:'team',brand:'brand',offer:'offer'};
+function normTab(t){ return OLD_TABS[t]?'setup':t; }
 async function renderOwnerTab(code,tab){
   const pane=$('#pane');
+  if(OLD_TABS[tab]){ setupSub=tab; tab='setup'; }
   pane.classList.remove('in'); void pane.offsetWidth; pane.classList.add('in');
   if(tab!=='setup') setupSub=null;
   if(tab==='orders') return ownerOrders(code,pane);
