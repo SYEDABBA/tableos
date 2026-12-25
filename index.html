@@ -522,7 +522,12 @@ async function viewOwnerHome(code, tab){
     <div class="wrap" id="pane"><div class="skel"></div></div>
     ${navTabs(normTab(tab),code)}`;
   $('#out').onclick=()=>{ signOut(auth).catch(()=>{}); session.clear(); location.hash='#/'; };
-  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{ location.hash=`#/o/home?h=${code}&t=${b.dataset.nav}`; });
+  document.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{
+    const t=b.dataset.nav;
+    if(t==='setup') setupSub=null;
+    const target=`#/o/home?h=${code}&t=${t}`;
+    if(location.hash===target) renderOwnerTab(code,t); else location.hash=target;
+  });
   renderOwnerTab(code,tab);
 }
 const OLD_TABS={qr:'qr',team:'team',brand:'brand',offer:'offer'};
