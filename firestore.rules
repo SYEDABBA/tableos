@@ -1,39 +1,37 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    function hotel() { return /databases/$(database)/documents/hotels/$(hid); }
-    function isOwner() {
-      return request.auth != null
-        && exists(hotel())
-        && get(hotel()).data.ownerUid == request.auth.uid;
-    }
-    function isStaff() {
-      return request.auth != null && (
-        isOwner() || exists(/databases/$(database)/documents/hotels/$(hid)/staff/$(request.auth.uid))
-      );
-    }
-
     match /hotels/{hid} {
-      // guest pages and apps read the hotel by its unguessable code
+      function ownerUidOf() {
+        return get(/databases/$(database)/documents/hotels/$(hid)).data.ownerUid;
+      }
+      function isOwner() {
+        return request.auth != null && ownerUidOf() == request.auth.uid;
+      }
+      function isStaff() {
+        return request.auth != null && (
+          ownerUidOf() == request.auth.uid
+          || exists(/databases/$(database)/documents/hotels/$(hid)/staff/$(request.auth.uid))
+        );
+      }
+
+      // guests read the hotel by its unguessable code; an owner lists only their own
       allow get: if true;
-      // an owner lists only their own hotels, by querying ownerUid == their uid
       allow list: if request.auth != null && resource.data.ownerUid == request.auth.uid;
       allow create: if request.auth != null
         && request.auth.uid == request.resource.data.ownerUid
         && request.resource.data.name is string
         && request.resource.data.name.size() < 120;
-      allow update: if isStaff()
-        && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow update: if isStaff() && request.resource.data.ownerUid == resource.data.ownerUid;
       allow delete: if false;
 
       match /menu/{itemId} {
-        allow get, list: if true;            // guests must see the menu
+        allow get, list: if true;
         allow create, update, delete: if isOwner();
       }
 
       match /orders/{orderId} {
-        allow get, list: if isStaff();       // never another hotel's orders
+        allow get, list: if isStaff();
         allow create: if request.resource.data.keys().hasAll(['table','items','total','status'])
           && request.resource.data.status == 'new'
           && request.resource.data.table is string
@@ -50,6 +48,15 @@ service cloud.firestore {
       match /staff/{uid} {
         allow get, list: if isStaff();
         allow write: if isOwner();
+      }
+
+      // public order alerts the phone app watches: no customer data, just table and total
+      match /alerts/{alertId} {
+        allow get, list: if true;
+        allow create: if request.resource.data.keys().hasAll(['table','total','ts','status'])
+          && request.resource.data.status == 'new';
+        allow update: if isStaff();
+        allow delete: if isOwner();
       }
     }
   }
