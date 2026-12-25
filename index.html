@@ -75,6 +75,11 @@ label{display:block;font-size:12.5px;color:var(--dim);margin:0 0 6px 4px;letter-
 .srow .stx b{font-size:15.5px;font-weight:600}
 .srow .stx small{font-size:12.5px;color:var(--dim)}
 .srow .sgo{color:var(--dim);display:flex}
+.trow{display:flex;gap:8px;flex-wrap:wrap}
+.tnum{width:46px;height:46px;border-radius:13px;border:1px solid var(--line);background:#12141a;color:#eef0f4;
+  font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.tnum:active{transform:scale(.96)}
+.tnum.on{background:var(--gold);color:#191308;border-color:var(--gold)}
 .stico{width:64px;height:64px;margin:0 auto;border-radius:50%;display:grid;place-items:center;
   background:rgba(224,180,102,.12);color:var(--gold)}
 .back{display:inline-flex;align-items:center;gap:2px;border:none;background:none;color:var(--dim);
@@ -226,6 +231,7 @@ function code6(){const A='abcdefghjkmnpqrstuvwxyz23456789';let s='';crypto.getRa
 function slug(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,14)||'x';}
 function ownerEmail(code){return `o.${code}@hotelmenu.app`;}
 function staffEmail(code,name){return `s.${code}.${slug(name)}@hotelmenu.app`;}
+function staffPass(code,name){ return 'tos-'+String(code).toLowerCase()+'-'+slug(name)+'-'+String(String(name).trim().length*7+13); }
 const LS='tableos.session';
 const session = {
   get(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch(e){return null}},
@@ -233,7 +239,7 @@ const session = {
   clear(){localStorage.removeItem(LS)}
 };
 function baseUrl(){return location.origin+location.pathname;}
-function custUrl(code,table){return `${baseUrl()}#/m?h=${code}&t=${table}`;}
+function custUrl(code,table){return table?`${baseUrl()}#/m?h=${code}&t=${table}`:`${baseUrl()}#/m?h=${code}`;}
 function qrSrc(data,size=240){return `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=8&data=${encodeURIComponent(data)}`;}
 
 /* sound + notification */
@@ -846,35 +852,24 @@ async function ownerOffer(code,pane){
 let unsubStaff=null;
 async function ownerTeam(code,pane){
   pane.innerHTML=`
-    <h2 style="margin-bottom:4px">Team</h2>
-    <p class="muted" style="margin:0 0 14px">Add a staff member. They log in with the hotel code, their name and this PIN.</p>
-    <div class="card">
-      <div class="field"><label>Staff name</label><input id="stName" placeholder="Ravi"></div>
-      <div class="field"><label>PIN (6+ digits)</label><input id="stPin" inputmode="numeric" placeholder="123456"></div>
-      <button class="btn primary" id="stAdd" style="margin-top:14px">Add staff</button>
+    <h2 style="margin-bottom:4px">Staff</h2>
+    <p class="muted" style="margin:0 0 14px">Any staff member can log in themselves. Nothing to set up here.</p>
+    <div class="card" style="background:linear-gradient(145deg,rgba(224,180,102,.16),rgba(224,180,102,.04));border-color:rgba(224,180,102,.35)">
+      <div class="eyebrow">Hotel code to give them</div>
+      <div style="font-size:30px;font-weight:800;letter-spacing:.1em;margin:6px 0 10px">${esc(code.toUpperCase())}</div>
+      <button class="btn sm" id="copyStaff2" style="width:100%">Copy staff instructions</button>
     </div>
-    <div class="card" id="staffList"><div class="skel"></div></div>
     <div class="card" style="margin-top:12px">
-      <div class="eyebrow" style="margin-bottom:8px">How your staff log in</div>
+      <div class="eyebrow" style="margin-bottom:8px">How they get in</div>
       <div class="step"><div class="n">1</div><div><div class="t">They open the app and tap Staff</div><div class="d">Same app as yours, no second download.</div></div></div>
-      <div class="step"><div class="n">2</div><div><div class="t">Hotel code ${esc(code.toUpperCase())}</div><div class="d">Copy it from the QR tab and send it to them once.</div></div></div>
-      <div class="step"><div class="n">3</div><div><div class="t">Their name and the PIN you set</div><div class="d">They can mark orders preparing and served.</div></div></div>
-    </div>`;
-  $('#stAdd').onclick=async()=>{
-    const name=$('#stName').value.trim(), pin=$('#stPin').value.trim();
-    if(!name||pin.length<6) return toast('Name and 6+ digit PIN');
-    const b=$('#stAdd'); b.disabled=true;
-    try{
-      const second=initializeApp(firebaseConfig,'worker-'+Date.now());
-      const sAuth=getAuth(second);
-      const cred=await createUserWithEmailAndPassword(sAuth,staffEmail(code,name),pin);
-      const uid=cred.user.uid;
-      await deleteApp(second);
-      await setDoc(doc(db,'hotels',code,'staff',uid),{name,createdAt:serverTimestamp()});
-      $('#stName').value='';$('#stPin').value='';
-      toast(name+' can log in now');
-    }catch(e){ toast(friendly(e)); }
-    finally{ b.disabled=false; }
+      <div class="step"><div class="n">2</div><div><div class="t">Hotel code ${esc(code.toUpperCase())}</div><div class="d">Send it to them once.</div></div></div>
+      <div class="step"><div class="n">3</div><div><div class="t">Their own name</div><div class="d">No PIN. They can mark orders preparing and served.</div></div></div>
+    </div>
+    <div class="card" id="staffList" style="margin-top:12px"><div class="skel"></div></div>`;
+  const c2=$('#copyStaff2');
+  if(c2) c2.onclick=async()=>{
+    const text='TableOS staff login\nOpen '+baseUrl()+'\nTap Staff\nHotel code: '+code.toUpperCase()+'\nYour name: type your own name\nNo PIN needed.';
+    try{ await navigator.clipboard.writeText(text); toast('Copied'); }catch(e){ toast('Hotel code '+code.toUpperCase()); }
   };
   if(unsubStaff) unsubStaff();
   unsubStaff=onSnapshot(collection(db,'hotels',code,'staff'),snap=>{
@@ -973,12 +968,13 @@ async function ownerQR(code,pane){
           <button class="btn sm" id="copyCode" style="width:100%">Copy code</button>
           <button class="btn sm ghost" id="copyStaff" style="width:100%">Copy staff login</button>
         </div>
-        <p class="tiny" style="margin:10px 0 0">Your staff open the app and enter this code, their name and their PIN. Guests never type it: the code on the table carries it.</p>
+        <p class="tiny" style="margin:10px 0 0">Your staff enter this code and their own name - no PIN. Guests never type it: the code on the sheet carries it.</p>
       </div>
-      <h2 style="margin-bottom:4px">Table codes</h2>
-      <p class="muted" style="margin:0 0 14px">Print and stick one on each table. Guests scan, order, done.</p>
+      <h2 style="margin-bottom:4px">The table code</h2>
+      <p class="muted" style="margin:0 0 14px">One code for the whole hotel. Put the same sheet on every table - the guest picks their table number on the page.</p>
       <div class="card">
-        <div class="field"><label>Number of tables</label><input id="tblN" inputmode="numeric" value="${n}"></div>
+        <div class="field"><label>How many tables do you have?</label><input id="tblN" inputmode="numeric" value="${n}"></div>
+        <p class="tiny" style="margin:8px 0 0">Guests choose from this list when they order.</p>
         <button class="btn primary" id="tblSave" style="margin-top:12px">Save & build sheet</button>
         <button class="btn ghost" id="tblPrint" style="margin-top:10px">${icon('printer',16)} Print sheet</button>
       </div>
@@ -990,13 +986,13 @@ async function ownerQR(code,pane){
     </div>
     <div id="sheet" style="margin-top:16px"></div>`;
   const draw=(count)=>{
-    $('#sheet').innerHTML=`<div class="grid">${Array.from({length:count},(_,i)=>{
-      const t=i+1;
-      return `<div class="qrcard">
-        <img src="${qrSrc(custUrl(code,t),240)}" alt="Table ${t} QR">
-        <div class="tn">Table ${t}</div>
-        <div class="tt">Scan · Order</div>
-      </div>`;}).join('')}</div>`;
+    const nm=(h&&h.name)||'Our hotel';
+    $('#sheet').innerHTML=`<div class="qrcard" style="max-width:360px;margin:0 auto">
+      <div style="font-weight:800;font-size:18px;margin-bottom:2px">${esc(nm)}</div>
+      <img src="${qrSrc(custUrl(code),320)}" alt="Scan to order">
+      <div class="tn">Scan to order</div>
+      <div class="tt">Pick your table on the page</div>
+    </div>`;
   };
   draw(n);
   const cc=$('#copyCode');
@@ -1006,7 +1002,7 @@ async function ownerQR(code,pane){
   };
   const cs=$('#copyStaff');
   if(cs) cs.onclick=async()=>{
-    const text='TableOS staff login\nHotel code: '+code.toUpperCase()+'\nName: your name\nPIN: the PIN the owner gave you\nOpen '+baseUrl();
+    const text='TableOS staff login\nOpen '+baseUrl()+'\nTap Staff\nHotel code: '+code.toUpperCase()+'\nYour name: type your own name\nNo PIN needed.';
     try{ await navigator.clipboard.writeText(text); toast('Staff login copied'); }catch(e){ toast('Hotel code '+code.toUpperCase()); }
   };
   $('#tblSave').onclick=async()=>{
@@ -1036,21 +1032,23 @@ function viewWorkerAuth(){
   appEl.innerHTML=`
   ${topbar('','staff')}
   <div class="wrap">
-    <div class="hero"><h1>Staff</h1><p>Log in with your hotel code, your name and your PIN.</p></div>
+    <div class="hero"><h1>Staff</h1><p>Your hotel code and your name. That is all.</p></div>
     <div class="card">
       <div class="field"><label>Hotel code</label><input id="wCode" placeholder="k3f9qa" autocapitalize="off"></div>
       <div class="field"><label>Your name</label><input id="wName" placeholder="Ravi"></div>
-      <div class="field"><label>PIN</label><input id="wPin" type="password" inputmode="numeric" placeholder="123456"></div>
       <button class="btn primary" id="wIn" style="margin-top:16px">Sign in</button>
-      <p class="tiny" style="margin-top:10px">Ask the owner to add you in Team.</p>
+      <p class="tiny" style="margin-top:10px">No PIN, no setup. Ask the owner for the hotel code.</p>
     </div>
   </div>`;
   $('#wIn').onclick=async()=>{
-    const code=$('#wCode').value.trim().toLowerCase(), name=$('#wName').value.trim(), pin=$('#wPin').value.trim();
-    if(!code||!name||pin.length<6) return toast('All three fields');
+    const code=$('#wCode').value.trim().toLowerCase(), name=$('#wName').value.trim();
+    if(!code||!name) return toast('Hotel code and your name');
+    if(code.length<4) return toast('That code looks short');
     const b=$('#wIn'); b.disabled=true; b.textContent='Signing in…';
+    const email=staffEmail(code,name), pass=staffPass(code,name);
     try{
-      await signInWithEmailAndPassword(auth, staffEmail(code,name), pin);
+      try{ await signInWithEmailAndPassword(auth, email, pass); }
+      catch(e1){ await createUserWithEmailAndPassword(auth, email, pass); }
       session.set({role:'worker',code,name});
       location.hash=`#/w/home?h=${code}`;
     }catch(e){ toast(friendly(e)); }
@@ -1089,6 +1087,7 @@ async function viewCustomer(code,table){
   appEl.innerHTML=`
     ${topbar('','')}
     <div class="wrap" style="padding-bottom:150px">
+      <div id="cPick" style="margin-bottom:10px"></div>
       <div id="cHead"><div class="skel" style="height:92px"></div></div>
       <div id="cOffer"></div>
       <div id="cMenu" style="margin-top:8px"><div class="skel" style="height:70px;margin-bottom:10px"></div><div class="skel" style="height:70px"></div></div>
@@ -1118,7 +1117,23 @@ async function viewCustomer(code,table){
     if(brand.logo){ lg.innerHTML=`<img src="${brand.logo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:11px">`; lg.style.background='transparent'; }
     else { lg.textContent=String(h.name||'H').trim()[0].toUpperCase(); }
   }
-  $('#cHead').innerHTML = table ? '' : `<div class="card"><div class="field" style="margin:0"><label>Your table number</label><input id="cTable" inputmode="numeric" placeholder="5"></div></div>`;
+  $('#cHead').innerHTML='';
+  let picked = table ? String(table) : '';
+  const nTables = Math.max(1, Math.min(200, Number(h.tables)||8));
+  const paintPick = ()=>{
+    const box=$('#cPick');
+    if(!box) return;
+    if(picked){ box.innerHTML=''; return; }
+    box.innerHTML=`<div class="card" style="padding:14px">
+        <div class="eyebrow" style="margin-bottom:10px">Which table are you at?</div>
+        <div class="trow">${Array.from({length:nTables},(_,i)=>`<button class="tnum" data-t="${i+1}">${i+1}</button>`).join('')}</div>
+      </div>`;
+    box.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{
+      picked=b.dataset.t; paintPick();
+      const sub=$('#tbSub'); if(sub) sub.textContent='Table '+picked+' · Pay at counter';
+    });
+  };
+  paintPick();
   if(h.offer&&h.offer.active&&h.offer.text){
     $('#cOffer').innerHTML=`<div class="banner" style="margin-top:12px;display:flex;align-items:center;gap:8px">${icon('tag',15)}<span>${esc(h.offer.text)}</span></div>`;
   }
@@ -1150,7 +1165,7 @@ async function viewCustomer(code,table){
     });
   });
   function snapRefresh(){ /* re-render list to show/hide steppers */ const box=$('#cMenu'); if(box) box.dispatchEvent(new Event('refresh')); }
-  $('#place').onclick=()=>placeOrder(code,table);
+  $('#place').onclick=()=>{ if(!picked){ toast('Tap your table number first'); return; } placeOrder(code,picked); };
 }
 let menuSnapshotItems=[];
 function paintCart(code){
