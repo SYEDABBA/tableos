@@ -1076,7 +1076,7 @@ async function viewCustomer(code,table){
     box.innerHTML=Object.entries(groups).map(([c,list])=>{
       const anyImg=list.some(x=>x.img);
       return `<div class="cat">${esc(c)}</div>`+list.map(i=>`
-        <div class="item">
+        <div class="item" data-price="${Number(i.price)||0}">
           ${i.img?`<img class="mi" src="${i.img}" alt="">`:(anyImg?`<div class="mi" style="background:#0f1116;border:1px dashed #2b303a"></div>`:'')}
           <div style="flex:1;min-width:0"><div class="nm">${esc(i.name)}</div><div class="pr" style="font-size:13.5px">${money(i.price)}</div></div>
           <div class="qty">
@@ -1125,7 +1125,7 @@ function menuItemsForCart(){
     const plus=row.querySelector('[data-plus]'); if(!plus) return;
     const id=plus.dataset.plus, qty=cart[id]||0; if(!qty) return;
     const nm=row.querySelector('.nm').textContent;
-    const pr=parseInt(row.querySelector('.tiny').textContent.replace(/[^0-9]/g,''),10)||0;
+    const pr=parseInt(row.dataset.price||'0',10)||0;
     out.push({id,name:nm,price:pr,qty});
   });
   return out;
