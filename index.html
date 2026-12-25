@@ -609,7 +609,7 @@ function tsOf(o){ try{ return o.createdAt&&o.createdAt.toMillis?o.createdAt.toMi
 
 function ownerOrders(code,pane){
   pane.innerHTML=`<h2 style="margin-bottom:4px">Orders</h2>
-    <p class="muted" style="margin:0 0 12px">New orders land here the second a guest taps order.</p>
+    <p class="muted" style="margin:0 0 12px">New orders land here. Keep this screen open at the counter and they appear the moment a guest orders.</p>
     <div id="stats"></div>
     <div class="chips" id="ordChips"></div>
     <div id="orders"></div>`;
