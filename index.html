@@ -238,6 +238,31 @@ const ICONS={
 };
 const icon=(n,sz=20)=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]||''}</svg>`;
 
+const REGISTRY_URL='';
+function reviewUrl(v){
+  v=String(v||'').trim();
+  if(!v) return '';
+  if(/^https?:\/\//i.test(v)) return v;
+  if(/^ChI[A-Za-z0-9_-]+$/.test(v) || /^[A-Za-z0-9_-]{20,}$/.test(v)) return 'https://search.google.com/local/writereview?placeid='+encodeURIComponent(v);
+  return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v);
+}
+function queueRegistry(row){
+  try{
+    const q=JSON.parse(localStorage.getItem('tos_registry_q')||'[]');
+    q.push(row); localStorage.setItem('tos_registry_q',JSON.stringify(q));
+  }catch(e){}
+  flushRegistry();
+}
+async function flushRegistry(){
+  if(!REGISTRY_URL) return;
+  let q=[]; try{ q=JSON.parse(localStorage.getItem('tos_registry_q')||'[]'); }catch(e){ return; }
+  while(q.length){
+    try{
+      await fetch(REGISTRY_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q[0])});
+      q.shift(); localStorage.setItem('tos_registry_q',JSON.stringify(q));
+    }catch(e){ break; }
+  }
+}
 function applyTheme(t){ try{ document.documentElement.dataset.theme = t||'gold'; }catch(e){} }
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2600);}
 function code6(){const A='abcdefghjkmnpqrstuvwxyz23456789';let s='';crypto.getRandomValues(new Uint32Array(6)).forEach(n=>s+=A[n%A.length]);return s;}
@@ -340,6 +365,7 @@ function route(){
   return viewLanding();
 }
 window.addEventListener('hashchange',route);
+flushRegistry();
 
 /* ---------------- landing ---------------- */
 function viewLanding(){
@@ -492,6 +518,7 @@ function viewOwnerAuth(mode){
         tables:10, currency:'₹', offer:{text:'',active:false}, createdAt:serverTimestamp()
       });
       session.set({role:'owner',code,name:'Owner',email:em});
+      queueRegistry({name:nm,code,email:em,date:new Date().toISOString()});
       location.hash=`#/o/home?h=${code}&t=qr`;
     }catch(e){ toast(friendly(e)); }
     finally{ du.disabled=false; du.textContent='Create my hotel'; }
@@ -917,6 +944,8 @@ async function ownerBrand(code,pane){
       </div>
       <input type="file" id="logoInput" accept="image/*" class="hide">
       <div class="field" style="margin-top:16px"><label>Hotel name</label><input id="brName" value="${esc(h?h.name:'')}"></div>
+      <div class="field"><label>Google Maps link or Place ID</label><input id="brReview" value="${esc((h&&h.review)||'')}" placeholder="https://maps.app.goo.gl/... or ChIJ..."></div>
+      <p class="tiny" style="margin:-4px 0 0">Guests get a "Rate us on Google" button once their order is served. Leave it empty and no button shows.</p>
       <label style="margin-top:16px">Accent colour</label>
       <div class="brandrow" id="swatches">
         ${accents.map(c=>`<button class="swatch ${((brand.accent||'#e0b466').toLowerCase()===c)?'sel':''}" data-accent="${c}" style="background:${c}"></button>`).join('')}
@@ -978,7 +1007,7 @@ async function ownerBrand(code,pane){
   $('#brSave').onclick=async()=>{
     const nm=$('#brName').value.trim();
     try{
-      await updateDoc(doc(db,'hotels',code),{name:nm||(h?h.name:''),'brand.accent':accent,theme});
+      await updateDoc(doc(db,'hotels',code),{name:nm||(h?h.name:''),'brand.accent':accent,theme,review:($('#brReview')?$('#brReview').value.trim():'')});
       toast('Brand saved');
     }catch(e){ toast('Failed'); }
   };
@@ -1259,6 +1288,7 @@ async function placeOrder(code,table){
         <p class="muted">Table ${esc(t)} · ${money(total)}</p>
         <div id="stBadge" style="margin-top:14px"><span class="badge new">NEW</span></div>
         <p class="tiny" style="margin-top:14px">The kitchen has it. Pay at the counter when you leave.</p>
+        <div id="cRate" style="margin-top:16px"></div>
         <button class="btn primary" style="margin-top:18px" onclick="location.reload()">Order more</button>
       </div></div>`;
     const map={new:['Order received','NEW'],preparing:['Being prepared','PREPARING'],served:['Served - enjoy','SERVED'],cancelled:['Cancelled','CANCELLED']};
@@ -1270,6 +1300,13 @@ async function placeOrder(code,table){
         if(ti) ti.textContent=m[0];
         if(bd) bd.innerHTML=`<span class="badge ${st}">${m[1]}</span>`;
         if(ic) ic.innerHTML = icon({served:'check',cancelled:'x',preparing:'menu'}[st]||'check',34);
+        const rate=document.getElementById('cRate');
+        if(rate){
+          const u=reviewUrl((hotelCache&&hotelCache.review)||'');
+          rate.innerHTML=(st==='served'&&u)
+            ? `<a class="btn primary" href="${esc(u)}" target="_blank" rel="noopener">Rate us on Google</a>`
+            : '';
+        }
       });
     }catch(e){}
   }catch(e){ toast('Could not send order'); btn.disabled=false; btn.textContent='Place order'; }
